@@ -1,0 +1,34 @@
+# Project
+
+## Goals
+
+A fast, quiet place for unofficial UX fixes. One page per annoyance: how it was, the concept, and the principles. Posts can link here.
+
+## Audience
+
+People who read Denys Sergushkin’s posts, and anyone he sends a link. The writing is his.
+
+## Done
+
+- Home, with product-type and problem-type filters in the URL, keyboard access, a count, and an empty state
+- Granola, Import transcripts (`/granola-import`): comparison slider, pins, the write-up, the principles, a Figma link
+- A typed file per fix
+- Link images, sitemap, robots
+- CI: lint, typecheck, unit tests, build, Playwright
+
+## Next
+
+- More fixes
+
+## Constraints
+
+- Unofficial concepts. Each fix says it is not affiliated with the product. The home page says the concepts are not affiliated with the products shown.
+- No email or phone.
+- Do not name companies from hiring processes.
+- Do not invent metrics, quotes, or users. Copy from the source notes. Where Denys’s own wording is still open, leave a `[DENYS: ...]` marker.
+- Only products that have a fix on the site.
+- Black and white. Colour only inside screenshots. `prefers-color-scheme` for dark, still black and white.
+- No gradients, shadows, or rounded cards. One column.
+- Motion is CSS and `requestAnimationFrame` only. Respect `prefers-reduced-motion`.
+- Preview deployments only. No custom domain, DNS changes, or a production promotion unless Denys asks.
+- MIT. Copyright (c) 2026 sergushkin.com.
