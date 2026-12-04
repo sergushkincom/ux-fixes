@@ -33,12 +33,14 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
 
   await page.getByRole("link", { name: /Import transcripts/ }).click();
   await expect(page).toHaveURL(/\/granola-import$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1, name: "Import transcripts" })).toBeVisible();
   await expect(page.getByText("Unofficial concept, not affiliated with Granola.").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Figma" })).toHaveAttribute(
-    "href",
-    "https://www.figma.com/design/PFGpxEnitd5X3vbjdtsFVG?node-id=155-789",
-  );
+  const product = page.getByRole("link", { name: /Granola/ });
+  await expect(product).toHaveAttribute("href", "https://www.granola.ai");
+  await expect(product).toHaveAttribute("target", "_blank");
+  await expect(product).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(page.getByRole("link", { name: "Figma" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Code" })).toHaveCount(0);
 
   const slider = page.getByRole("slider", { name: "Compare before and after" });
@@ -47,13 +49,16 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
   await slider.press("ArrowLeft");
   await expect(slider).toHaveValue("87");
 
-  const pin = page.getByRole("button", { name: "1. Choice with no effect", exact: true });
+  await page.locator("#problem-1").click();
+  await expect(page).toHaveURL(/\/granola-import#problem-1$/);
+  const pin = page.getByRole("link", { name: "1. Choice with no effect", exact: true });
+  await expect(pin).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("#problem-1")).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("comparison")).toBeInViewport();
+
   await pin.click();
-  await expect(pin).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: /The platform choice/ })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page).toHaveURL(/#problem-1$/);
+  await expect(page.locator("#problem-1")).toBeInViewport();
 
   const frame = page.getByTestId("comparison");
   await slider.scrollIntoViewIfNeeded();
@@ -68,18 +73,52 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
     getComputedStyle(element).getPropertyValue("--pos"),
   );
   expect(Number.parseFloat(position)).toBeLessThan(50);
+});
 
-  await page.getByRole("button", { name: /Three import methods/ }).click();
+test("a deep link highlights that pin", async ({ page }) => {
+  await page.goto("/granola-import#problem-2");
+  await expect(page.locator("#problem-2")).toHaveAttribute("aria-current", "true");
   await expect(
-    page.getByRole("button", { name: "2. One choice, three accordions", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("link", { name: "2. One choice, three accordions", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+});
+
+test("the import sketch enables copy after connect", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/granola-import");
+  const copy = page.getByRole("button", { name: "Copy import prompt" });
+  await expect(copy).toBeDisabled();
+  await expect(page.getByTestId("import-path")).toContainText("Zoom");
+  await expect(page.getByTestId("import-path")).toContainText("Claude");
+
+  const zoom = page.getByRole("radio", { name: /^Zoom/ });
+  await zoom.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: /Google Meet/ })).toBeChecked();
+  await expect(page.getByTestId("import-path")).toContainText("Google Meet");
+  await page.keyboard.press("ArrowLeft");
+  await expect(zoom).toBeChecked();
+
+  await page.getByRole("button", { name: "Connect Zoom" }).click();
+  await expect(copy).toBeEnabled();
+  await copy.click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Zoom");
 });
 
 test("a pin is clickable on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/granola-import");
-  const pin = page.getByRole("button", { name: "2. One choice, three accordions", exact: true });
+  const pin = page.getByRole("link", { name: "2. One choice, three accordions", exact: true });
   await pin.scrollIntoViewIfNeeded();
   await pin.click();
-  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await expect(pin).toHaveAttribute("aria-current", "true");
+  await expect(page).toHaveURL(/#problem-2$/);
+
+  const scroll = page.getByTestId("prototype-scroll");
+  expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  const connect = page.getByRole("button", { name: "Connect Zoom" });
+  await connect.scrollIntoViewIfNeeded();
+  await connect.click();
+  await expect(page.getByRole("button", { name: "Copy import prompt" })).toBeEnabled();
 });

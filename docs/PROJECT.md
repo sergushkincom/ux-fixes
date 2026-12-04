@@ -11,7 +11,9 @@ People who read Denys Sergushkin’s posts, and anyone he sends a link. The writ
 ## Done
 
 - Home, with product-type and problem-type filters in the URL, keyboard access, a count, and an empty state
-- Granola, Import transcripts (`/granola-import`): comparison slider, pins, the write-up, the principles, a Figma link
+- Granola, Import transcripts (`/granola-import`): comparison slider, pins linked to the problem list, the write-up, the principles, a link to the product, and a clickable sketch of the after screen
+- Optional recording on a problem or a fix. Nothing shows until a file is there
+- Figma and code links only when the fix has a public URL
 - A typed file per fix
 - Link images, sitemap, robots
 - CI: lint, typecheck, unit tests, build, Playwright

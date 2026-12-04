@@ -22,12 +22,21 @@ export type FixImage = {
   alt: string;
 };
 
+export type Media = {
+  src: string;
+  alt: string;
+  poster?: string;
+  width?: number;
+  height?: number;
+};
+
 export type Pin = {
   n: number;
   title: string;
   line: string;
   x: number;
   y: number;
+  media?: Media;
 };
 
 export type Principle = {
@@ -48,6 +57,8 @@ export type Fix = {
   fix: string[];
   principles: Principle[];
   applied: string[];
+  productUrl?: string;
+  media?: Media;
   figma?: string;
   code?: string;
   before: FixImage;

@@ -58,8 +58,11 @@ describe("fix data", () => {
     expect(fix.fix.length).toBeGreaterThanOrEqual(1);
     expect(fix.problem.length).toBeGreaterThan(0);
     expect(fix.disclaimer).toBe(`Unofficial concept, not affiliated with ${fix.product}.`);
-    expect(fix.figma).toBe("https://www.figma.com/design/PFGpxEnitd5X3vbjdtsFVG?node-id=155-789");
+    expect(fix.figma).toBeUndefined();
     expect(fix.code).toBeUndefined();
+    expect(fix.productUrl).toBe("https://www.granola.ai");
+    expect(fix.media).toBeUndefined();
+    for (const pin of fix.pins) expect(pin.media).toBeUndefined();
     expect(fix.date).toBe("2026-12-04");
   });
 

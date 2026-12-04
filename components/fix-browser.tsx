@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { fixes } from "@/content/fixes";
+import { fixes, tagLabels } from "@/content/fixes";
 import type { Fix } from "@/content/types";
 import { PROBLEM_TYPES, PRODUCT_TYPES } from "@/content/types";
 import {
@@ -62,14 +62,35 @@ function FilterBar({
   );
 }
 
+function ProductName({ fix }: { fix: Fix }) {
+  if (!fix.productUrl) return <p className="product">{fix.product}</p>;
+  return (
+    <a
+      className="product product-url"
+      href={fix.productUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {fix.product}
+      <span aria-hidden="true"> ↗</span>
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
 function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
   return (
     <li className="card">
+      <ProductName fix={fix} />
       <Link href={`/${fix.slug}`} className="card-link">
         <div>
-          <p className="product">{fix.product}</p>
           <h2 className="card-title">{fix.title}</h2>
           <p className="problem">{fix.problem}</p>
+          <ul className="tags">
+            {tagLabels(fix).map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ul>
         </div>
         <div className="thumb">
           <Image

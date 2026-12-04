@@ -3,6 +3,7 @@ import type { Fix } from "@/content/types";
 // [DENYS: confirm product type and problem type]
 // Import connects Zoom, an agent, and Granola, so the problem is an integration.
 // The same screen is the setup for that path, so onboarding fits too.
+// [DENYS: add a Figma link only if the file is public]
 // [DENYS: add a code link if there is one]
 
 const fix: Fix = {
@@ -83,8 +84,7 @@ const fix: Fix = {
     "Status and instructions are separated, so what is missing is visible at a glance.",
     "One primary action, enabled only at the moment it can work.",
   ],
-  figma:
-    "https://www.figma.com/design/PFGpxEnitd5X3vbjdtsFVG?node-id=155-789",
+  productUrl: "https://www.granola.ai",
   before: {
     src: "/fixes/granola-import/before.png",
     width: 2048,
