@@ -85,7 +85,7 @@ function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
       <Link href={`/${fix.slug}`} className="card-link">
         <div>
           <h2 className="card-title">{fix.title}</h2>
-          <p className="problem">{fix.problem}</p>
+          <p className="problem">{fix.annoyance}</p>
           <ul className="tags">
             {tagLabels(fix).map((label) => (
               <li key={label}>{label}</li>

@@ -1,8 +1,20 @@
 # UX fixes
 
-My thoughts on how I'd improve products I run into every day. The fixes come from real annoyances. These are unofficial concepts.
+I keep a running list of everything that annoys me in products I use daily. Once a week I pick one and fix it.
+
+[DENYS: confirm the cadence]
+
+These are unofficial concepts.
 
 ![Home](docs/hero.png)
+
+## Annoyance log
+
+The log is where a fix starts. A line is logged, then breaking down, then fixed. A fixed line links to the case.
+
+Add one in `content/annoyances.ts`: the date, the product, the one line, and the status. Do not add a line you have not actually hit. When the case is on the site, set `status` to `fixed`, set `slug` to the fix, and put the same line on the fix as `annoyance`. The case shows it under "The annoyance". The home card uses it as the problem line.
+
+The page is [/log](/log). The header calls it Annoyance log.
 
 ## A fix page
 

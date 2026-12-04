@@ -10,8 +10,10 @@ People who read Denys Sergushkin’s posts, and anyone he sends a link. The writ
 
 ## Done
 
+- A thin sticky header: the ux-fixes mark, Annoyance log, and a link to the GitHub repo
+- Annoyance log at `/log`, seeded with the Granola line once it became a case
 - Home, with product-type and problem-type filters in the URL, keyboard access, a count, and an empty state
-- Granola, Import transcripts (`/granola-import`): comparison slider, pins linked to the problem list, the write-up, the principles, a link to the product, and a clickable sketch of the after screen
+- Granola, Import transcripts (`/granola-import`): comparison slider, pins linked to the problem list, the write-up, the principles, a link to the product, and a clickable sketch of the after screen that keeps its size when you use it
 - Optional recording on a problem or a fix. Nothing shows until a file is there
 - Figma and code links only when the fix has a public URL
 - A typed file per fix
