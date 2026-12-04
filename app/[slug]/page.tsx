@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Clip } from "@/components/clip";
 import { FixInteractive } from "@/components/fix-interactive";
+import { FixPrototype } from "@/components/prototypes/registry";
 import { Shell } from "@/components/shell";
 import { fixes, getFix, neighborsOf, tagLabels } from "@/content/fixes";
 
@@ -46,7 +48,20 @@ export default async function FixPage({
     <Shell disclaimer={fix.disclaimer}>
       <article>
         <div className="kicker-row">
-          <p className="kicker">{fix.product}</p>
+          {fix.productUrl ? (
+            <a
+              className="kicker product-url"
+              href={fix.productUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {fix.product}
+              <span aria-hidden="true"> ↗</span>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : (
+            <p className="kicker">{fix.product}</p>
+          )}
           <time className="time" dateTime={fix.date}>
             {fix.date}
           </time>
@@ -65,7 +80,9 @@ export default async function FixPage({
           {fix.fix.map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
+          {fix.media ? <Clip media={fix.media} /> : null}
         </section>
+        <FixPrototype slug={fix.slug} />
         <section className="section">
           <h2>Principles</h2>
           <ol className="notes">
@@ -73,8 +90,8 @@ export default async function FixPage({
               <li key={item.title} className="note-row">
                 <span className="num">{index + 1}</span>
                 <span>
-                  <span className="item-title">{item.title}</span>
-                  <span className="item-line">{item.line}</span>
+                  <h3>{item.title}</h3>
+                  <p className="item-line">{item.line}</p>
                 </span>
               </li>
             ))}

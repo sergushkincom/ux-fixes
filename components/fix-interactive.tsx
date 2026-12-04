@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { Clip } from "@/components/clip";
 import type { Fix, Pin } from "@/content/types";
 
 function valueText(value: number) {
@@ -33,11 +34,36 @@ export function FixInteractive({ fix }: { fix: Fix }) {
     };
     sync();
     media.addEventListener("change", sync);
+
+    function applyHash() {
+      const match = window.location.hash.match(/^#problem-(\d+)$/);
+      if (!match) {
+        setActive(null);
+        return;
+      }
+      const n = Number(match[1]);
+      const pin = fix.pins.find((item) => item.n === n);
+      if (!pin) return;
+      setActive(n);
+      if (valueRef.current + 0.5 < pin.x) {
+        const next = Math.min(100, pin.x + 3);
+        valueRef.current = next;
+        pending.current = next;
+        frameRef.current?.style.setProperty("--pos", `${next}%`);
+        setValue(next);
+      }
+    }
+
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    window.addEventListener("popstate", applyHash);
     return () => {
       media.removeEventListener("change", sync);
+      window.removeEventListener("hashchange", applyHash);
+      window.removeEventListener("popstate", applyHash);
       if (frameId.current) cancelAnimationFrame(frameId.current);
     };
-  }, []);
+  }, [fix.pins]);
 
   function paint(next: number) {
     const clamped = Math.min(100, Math.max(0, Math.round(next * 10) / 10));
@@ -73,13 +99,25 @@ export function FixInteractive({ fix }: { fix: Fix }) {
     flush();
   }
 
-  function select(n: number) {
+  function openProblem(n: number, destination: "screen" | "problem") {
     const pin = fix.pins.find((item) => item.n === n);
-    setActive((current) => {
-      if (current === n) return null;
-      return n;
-    });
-    if (active !== n && pin) reveal(pin);
+    if (!pin) return;
+    setActive(n);
+    reveal(pin);
+    const hash = `#problem-${n}`;
+    if (window.location.hash !== hash) {
+      history.pushState(null, "", hash);
+    }
+    const behavior = reduced.current ? "auto" : "smooth";
+    if (destination === "screen") {
+      const pinLink = frameRef.current?.querySelector<HTMLElement>(`[data-pin="${n}"]`);
+      pinLink?.focus({ preventScroll: true });
+      frameRef.current?.scrollIntoView({ behavior, block: "start" });
+      return;
+    }
+    const problem = document.getElementById(`problem-${n}`);
+    problem?.focus({ preventScroll: true });
+    problem?.scrollIntoView({ behavior, block: "start" });
   }
 
   function nearestPin(clientX: number, clientY: number) {
@@ -140,9 +178,9 @@ export function FixInteractive({ fix }: { fix: Fix }) {
             if (!current || current.id !== event.pointerId) return;
             flush();
             if (current.mode === "scrub") return;
-            if ((event.target as HTMLElement).closest("button")) return;
+            if ((event.target as HTMLElement).closest("a, button")) return;
             const pin = nearestPin(event.clientX, event.clientY);
-            if (pin) select(pin.n);
+            if (pin) openProblem(pin.n, "problem");
           }}
           onPointerCancel={() => {
             drag.current = null;
@@ -176,22 +214,26 @@ export function FixInteractive({ fix }: { fix: Fix }) {
               {fix.pins.map((pin) => {
                 const visible = value + 1 >= pin.x;
                 return (
-                  <button
+                  <a
                     key={pin.n}
-                    type="button"
+                    href={`#problem-${pin.n}`}
                     className="pin"
+                    data-pin={pin.n}
                     style={{
                       left: `${pin.x}%`,
                       top: `${pin.y}%`,
                       visibility: visible ? "visible" : "hidden",
                     }}
-                    aria-pressed={active === pin.n}
+                    aria-current={active === pin.n ? "true" : undefined}
                     aria-label={`${pin.n}. ${pin.title}`}
                     tabIndex={visible ? 0 : -1}
-                    onClick={() => select(pin.n)}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      openProblem(pin.n, "problem");
+                    }}
                   >
                     {pin.n}
-                  </button>
+                  </a>
                 );
               })}
             </div>
@@ -224,17 +266,23 @@ export function FixInteractive({ fix }: { fix: Fix }) {
         <ol className="notes">
           {fix.pins.map((pin) => (
             <li key={pin.n}>
-              <button
-                type="button"
-                aria-pressed={active === pin.n}
-                onClick={() => select(pin.n)}
+              <a
+                id={`problem-${pin.n}`}
+                className="note-link"
+                href={`#problem-${pin.n}`}
+                aria-current={active === pin.n ? "true" : undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openProblem(pin.n, "screen");
+                }}
               >
                 <span className="num">{pin.n}</span>
                 <span>
-                  <span className="item-title">{pin.title}</span>
-                  <span className="item-line">{pin.line}</span>
+                  <h3>{pin.title}</h3>
+                  <p className="item-line">{pin.line}</p>
                 </span>
-              </button>
+              </a>
+              {pin.media ? <Clip media={pin.media} /> : null}
             </li>
           ))}
         </ol>
