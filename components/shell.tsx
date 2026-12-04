@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { Github } from "lucide-react";
 import Link from "next/link";
+import { Wordmark } from "@/components/wordmark";
 import { homeDisclaimer } from "@/content/site";
 
 export function Shell({
@@ -11,25 +13,41 @@ export function Shell({
   disclaimer: string;
   children: ReactNode;
 }) {
-  const mark = (
-    <Link href="/" className="mark">
-      UX fixes
-    </Link>
-  );
-
   return (
-    <div className="page">
+    <div className="site">
       <a className="skip" href="#content">
         Skip to content
       </a>
-      <header className="header">
-        {home ? <h1>{mark}</h1> : mark}
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Wordmark />
+          <nav className="top-links" aria-label="Site">
+            <Link href="/log" className="log-link">
+              Annoyance log
+            </Link>
+            <a
+              className="github-link"
+              href="https://github.com/sergushkincom/ux-fixes"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Github size={16} strokeWidth={1.75} aria-hidden="true" />
+              GitHub
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </nav>
+        </div>
       </header>
-      <main id="content">{children}</main>
+      <div className="page">
+      <main id="content">
+        {home ? <h1 className="home-title">UX fixes</h1> : null}
+        {children}
+      </main>
       <footer className="footer">
         <p>{disclaimer}</p>
         <p className="copy">© 2026 sergushkin.com</p>
       </footer>
+      </div>
     </div>
   );
 }

@@ -50,6 +50,7 @@ export type Fix = {
   title: string;
   date: string;
   problem: string;
+  annoyance: string;
   disclaimer: string;
   productTypes: ProductId[];
   problemTypes: ProblemId[];

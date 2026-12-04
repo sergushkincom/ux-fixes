@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { annoyances, statusLabel } from "@/content/annoyances";
 import { fixes, getFix, tagLabels } from "@/content/fixes";
 import { homeDisclaimer, homeIntro } from "@/content/site";
 import { PROBLEM_TYPES, PRODUCT_TYPES } from "@/content/types";
@@ -57,6 +58,17 @@ describe("fix data", () => {
     expect(fix.applied.length).toBeGreaterThanOrEqual(3);
     expect(fix.fix.length).toBeGreaterThanOrEqual(1);
     expect(fix.problem.length).toBeGreaterThan(0);
+    expect(fix.annoyance).toMatch(/^I /);
+    expect(annoyances).toHaveLength(1);
+    expect(annoyances[0]).toMatchObject({
+      product: "Granola",
+      status: "fixed",
+      slug: "granola-import",
+      line: fix.annoyance,
+    });
+    expect(statusLabel("fixed")).toBe("Fixed");
+    expect(statusLabel("logged")).toBe("Logged");
+    expect(statusLabel("breaking-down")).toBe("Breaking down");
     expect(fix.disclaimer).toBe(`Unofficial concept, not affiliated with ${fix.product}.`);
     expect(fix.figma).toBeUndefined();
     expect(fix.code).toBeUndefined();

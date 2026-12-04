@@ -13,6 +13,9 @@ const fix: Fix = {
   date: "2026-12-04",
   problem:
     "The current Settings › Import transcripts screen buries one path inside a platform chip row plus three equal accordions.",
+  // [DENYS: rewrite this line if it isn't how you'd say it]
+  annoyance:
+    "I open Import transcripts and the one path is buried in a chip row and three equal accordions.",
   disclaimer: "Unofficial concept, not affiliated with Granola.",
   productTypes: ["ai-tools", "productivity"],
   problemTypes: ["integrations", "onboarding"],

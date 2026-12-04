@@ -109,15 +109,11 @@ export function FixInteractive({ fix }: { fix: Fix }) {
       history.pushState(null, "", hash);
     }
     const behavior = reduced.current ? "auto" : "smooth";
-    if (destination === "screen") {
-      const pinLink = frameRef.current?.querySelector<HTMLElement>(`[data-pin="${n}"]`);
-      pinLink?.focus({ preventScroll: true });
-      frameRef.current?.scrollIntoView({ behavior, block: "start" });
-      return;
-    }
-    const problem = document.getElementById(`problem-${n}`);
-    problem?.focus({ preventScroll: true });
-    problem?.scrollIntoView({ behavior, block: "start" });
+    const target =
+      destination === "screen"
+        ? frameRef.current
+        : document.getElementById(`problem-${n}`);
+    target?.scrollIntoView({ behavior, block: "start" });
   }
 
   function nearestPin(clientX: number, clientY: number) {

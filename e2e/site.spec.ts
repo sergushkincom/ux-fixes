@@ -9,6 +9,18 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "UX fixes" })).toBeVisible();
+  await expect(page.locator(".topbar")).toBeVisible();
+  const github = page.getByRole("link", { name: "GitHub" });
+  await expect(github).toHaveAttribute("href", "https://github.com/sergushkincom/ux-fixes");
+  await expect(github).toHaveAttribute("rel", "noopener noreferrer");
+  await page.getByRole("link", { name: "Annoyance log" }).click();
+  await expect(page).toHaveURL(/\/log$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Annoyance log" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /chip row/ })).toHaveAttribute(
+    "href",
+    "/granola-import",
+  );
+  await page.goto("/");
   await expect(
     page.getByText("Unofficial concepts. Not affiliated with the products shown.").first(),
   ).toBeVisible();
@@ -121,4 +133,74 @@ test("a pin is clickable on a narrow screen", async ({ page }) => {
   await connect.scrollIntoViewIfNeeded();
   await connect.click();
   await expect(page.getByRole("button", { name: "Copy import prompt" })).toBeEnabled();
+});
+
+test("prototype clicks do not shift the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/granola-import");
+
+  async function boxes() {
+    return page.evaluate(() => {
+      function read(element: Element | null) {
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+      }
+      const principles = [...document.querySelectorAll("h2")].find(
+        (element) => element.textContent?.trim() === "Principles",
+      );
+      return {
+        scroll: window.scrollY,
+        rects: [
+          read(document.querySelector(".topbar")),
+          read(document.querySelector("h1")),
+          read(document.querySelector("[data-testid=comparison]")),
+          read(document.querySelector("#problem-1")),
+          read(document.querySelector("[data-testid=prototype-scroll]")),
+          read(document.querySelector("[data-testid=import-path]")),
+          read(document.querySelector("[data-testid=proto-stage]")),
+          read(document.querySelector("[data-testid=copy-prompt]")),
+          read(principles ?? null),
+          read(document.querySelector(".footer")),
+        ],
+      };
+    });
+  }
+
+  function same(
+    before: { scroll: number; rects: ({ x: number; y: number; w: number; h: number } | null)[] },
+    after: { scroll: number; rects: ({ x: number; y: number; w: number; h: number } | null)[] },
+  ) {
+    expect(Math.abs(after.scroll - before.scroll)).toBeLessThanOrEqual(1);
+    expect(after.rects).toHaveLength(before.rects.length);
+    before.rects.forEach((rect, index) => {
+      const next = after.rects[index];
+      expect(rect).not.toBeNull();
+      expect(next).not.toBeNull();
+      if (!rect || !next) return;
+      expect(Math.abs(rect.x - next.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rect.y - next.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rect.w - next.w)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rect.h - next.h)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  const steps = [
+    page.locator(".proto-choice", { hasText: "Google Meet" }),
+    page.locator(".proto-choice", { hasText: "Zoom" }),
+    page.locator(".proto-segment label", { hasText: "Upload export" }),
+    page.locator(".proto-segment label", { hasText: "Paste manually" }),
+    page.locator(".proto-segment label", { hasText: "With AI agent" }),
+    page.locator(".proto-agent", { hasText: "ChatGPT" }),
+    page.locator(".proto-agent", { hasText: "Claude" }),
+    page.getByRole("button", { name: "Connect Zoom" }),
+    page.getByTestId("copy-prompt"),
+  ];
+  for (const step of steps) {
+    await step.scrollIntoViewIfNeeded();
+    const current = await boxes();
+    await step.click();
+    const next = await boxes();
+    same(current, next);
+  }
 });

@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   return [
     { url: base, lastModified: "2026-12-04" },
+    { url: `${base}/log`, lastModified: "2026-12-04" },
     ...fixes.map((fix) => ({
       url: `${base}/${fix.slug}`,
       lastModified: fix.date,
