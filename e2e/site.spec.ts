@@ -98,6 +98,9 @@ test("a deep link highlights that pin", async ({ page }) => {
 test("the import sketch enables copy after connect", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/granola-import");
+  const who = page.locator(".proto-who");
+  await expect(who).toContainText("You");
+  await expect(who).not.toContainText("Denys");
   const copy = page.getByRole("button", { name: "Copy import prompt" });
   await expect(copy).toBeDisabled();
   await expect(page.getByTestId("import-path")).toContainText("Zoom");

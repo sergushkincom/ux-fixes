@@ -186,9 +186,12 @@ export function GranolaImportPrototype() {
           <div className="proto-side">
             <p className="proto-who">
               <span className="proto-avatar" aria-hidden="true">
-                D
+                <svg viewBox="0 0 22 22" width="22" height="22" focusable="false">
+                  <circle cx="11" cy="8.6" r="3.2" fill="currentColor" />
+                  <circle cx="11" cy="17.6" r="6.6" fill="currentColor" />
+                </svg>
               </span>
-              Denys
+              You
             </p>
             <ul className="proto-nav">
               {NAV.map((item) => (
