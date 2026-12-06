@@ -25,7 +25,7 @@ This repo is Denys Sergushkin’s site of unofficial UX fixes. One product annoy
 1. Add `content/fixes/<slug>.ts`. Copy only from his notes. Do not invent metrics, quotes, or users.
 2. Add one import in `content/fixes/index.ts`.
 3. Put `before.png` and `after.png` in `public/fixes/<slug>/` and run `scripts/optimize-images.sh` for webp and avif.
-4. Where his own sentence is still a draft, leave a `[DENYS: ...]` marker.
+4. Where his own sentence is still a draft, leave a `[DENYS: ...]` marker in a source comment. Do not put that marker on a public page.
 5. Set `productUrl` to the product site. Leave `figma` and `code` empty unless that link is public.
 6. `media` on a pin or the fix is optional. A prototype is optional: register the component by slug in `components/prototypes/registry.tsx`.
 

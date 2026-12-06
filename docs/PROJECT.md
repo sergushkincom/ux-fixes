@@ -15,6 +15,7 @@ People who read Denys Sergushkin’s posts, and anyone he sends a link. The writ
 - Home, with product-type and problem-type filters in the URL, keyboard access, a count, and an empty state
 - Granola, Import transcripts (`/granola-import`): comparison slider, pins linked to the problem list, the write-up, the principles, a link to the product, and a clickable sketch of the after screen that keeps its size when you use it
 - The import sketches say You, with a neutral avatar, instead of a personal name
+- Draft wording stays in source comments. The home page, the log, and a fix page do not show it.
 - Optional recording on a problem or a fix. Nothing shows until a file is there
 - Figma and code links only when the fix has a public URL
 - A typed file per fix
@@ -30,7 +31,7 @@ People who read Denys Sergushkin’s posts, and anyone he sends a link. The writ
 - Unofficial concepts. Each fix says it is not affiliated with the product. The home page says the concepts are not affiliated with the products shown.
 - No email or phone.
 - Do not name companies from hiring processes.
-- Do not invent metrics, quotes, or users. Copy from the source notes. Where Denys’s own wording is still open, leave a `[DENYS: ...]` marker.
+- Do not invent metrics, quotes, or users. Copy from the source notes. Where Denys’s own wording is still open, leave a `[DENYS: ...]` marker in a source comment. Public pages do not show those markers.
 - Only products that have a fix on the site.
 - Black and white. Colour only inside screenshots. `prefers-color-scheme` for dark, still black and white.
 - No gradients, shadows, or rounded cards. One column.

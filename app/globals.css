@@ -539,6 +539,10 @@ legend {
   pointer-events: none;
 }
 
+.handle-grab {
+  display: none;
+}
+
 .handle-line {
   position: absolute;
   top: 0;
@@ -625,20 +629,27 @@ legend {
   display: grid;
   place-items: center;
   transform: translate(-50%, -50%);
-  border: 1px solid #111;
+  border: 0;
   border-radius: 0;
-  background: #fff;
+  background: transparent;
   color: #111;
   font-size: 0.6875rem;
   line-height: 1;
   cursor: pointer;
-}
-
-.pin {
   text-decoration: none;
 }
 
-.pin[aria-current="true"] {
+.pin-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #111;
+  background: #fff;
+  color: inherit;
+}
+
+.pin[aria-current="true"] .pin-face {
   background: #111;
   color: #fff;
   outline: 2px solid #fff;
@@ -857,6 +868,52 @@ legend {
 
   .top-links {
     gap: 0.85rem;
+  }
+}
+
+/* Phone and tablet: pins stay tappable, and the divider is a thumb target.
+   44px matches touchPin and touchHandle in lib/pins.ts. */
+@media (max-width: 768px) {
+  .pin {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pin-face {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+
+  .handle-grab {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -22px;
+    width: 44px;
+    pointer-events: auto;
+    touch-action: none;
+    cursor: ew-resize;
+  }
+
+  .handle-line::after {
+    width: 44px;
+    height: 44px;
+  }
+
+  .compare-range {
+    height: 44px;
+  }
+
+  .compare-range::-webkit-slider-thumb {
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+  }
+
+  .compare-range::-moz-range-thumb {
+    width: 44px;
+    height: 44px;
   }
 }
 
