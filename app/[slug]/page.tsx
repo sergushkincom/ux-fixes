@@ -75,7 +75,6 @@ export default async function FixPage({
         </ul>
         <p className="annoyance-label">The annoyance</p>
         <p className="annoyance">{fix.annoyance}</p>
-        <p className="note">[DENYS: rewrite this line in your own words]</p>
         <FixInteractive fix={fix} />
         <section className="section prose">
           <h2>The fix</h2>

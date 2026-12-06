@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Clip } from "@/components/clip";
 import type { Fix, Pin } from "@/content/types";
+import { placePins, touchHandle, touchPin } from "@/lib/pins";
 
 function valueText(value: number) {
   if (value >= 99.5) return "Before";
@@ -11,15 +12,22 @@ function valueText(value: number) {
   return `${Math.round(value)}% before`;
 }
 
+const resting = 88;
+
 export function FixInteractive({ fix }: { fix: Fix }) {
-  const [value, setValue] = useState(88);
+  const [value, setValue] = useState(resting);
   const [active, setActive] = useState<number | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const beforeRef = useRef<HTMLDivElement>(null);
-  const valueRef = useRef(88);
-  const pending = useRef(88);
+  const valueRef = useRef(resting);
+  const pending = useRef(resting);
   const frameId = useRef(0);
   const reduced = useRef(false);
+  const [metrics, setMetrics] = useState<{
+    width: number;
+    height: number;
+    narrow: boolean;
+  } | null>(null);
   const drag = useRef<{
     id: number;
     x: number;
@@ -64,6 +72,50 @@ export function FixInteractive({ fix }: { fix: Fix }) {
       if (frameId.current) cancelAnimationFrame(frameId.current);
     };
   }, [fix.pins]);
+
+  useLayoutEffect(() => {
+    const before = beforeRef.current;
+    if (!before) return;
+    const media = window.matchMedia("(max-width: 768px)");
+    const measure = () => {
+      const width = before.clientWidth;
+      const height = before.clientHeight;
+      if (width < 1 || height < 1) return;
+      const narrow = media.matches;
+      setMetrics((current) => {
+        if (
+          current &&
+          current.width === width &&
+          current.height === height &&
+          current.narrow === narrow
+        ) {
+          return current;
+        }
+        return { width, height, narrow };
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(before);
+    media.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", measure);
+    };
+  }, []);
+
+  const placed = useMemo(() => {
+    if (!metrics?.narrow) return null;
+    return new Map(
+      placePins(fix.pins, {
+        width: metrics.width,
+        height: metrics.height,
+        clip: Math.min(value, resting),
+        pin: touchPin,
+        handle: touchHandle,
+      }).map((pin) => [pin.n, pin]),
+    );
+  }, [fix.pins, metrics, value]);
 
   function paint(next: number) {
     const clamped = Math.min(100, Math.max(0, Math.round(next * 10) / 10));
@@ -145,12 +197,16 @@ export function FixInteractive({ fix }: { fix: Fix }) {
           ref={frameRef}
           onPointerDown={(event) => {
             if (event.button !== 0) return;
+            const onHandle = Boolean((event.target as HTMLElement).closest(".handle"));
             drag.current = {
               id: event.pointerId,
               x: event.clientX,
               y: event.clientY,
-              mode: "pending",
+              mode: onHandle ? "scrub" : "pending",
             };
+            if (!onHandle) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            paint(pointToValue(event.clientX));
           }}
           onPointerMove={(event) => {
             const current = drag.current;
@@ -209,6 +265,7 @@ export function FixInteractive({ fix }: { fix: Fix }) {
               />
               {fix.pins.map((pin) => {
                 const visible = value + 1 >= pin.x;
+                const spot = placed?.get(pin.n);
                 return (
                   <a
                     key={pin.n}
@@ -216,8 +273,8 @@ export function FixInteractive({ fix }: { fix: Fix }) {
                     className="pin"
                     data-pin={pin.n}
                     style={{
-                      left: `${pin.x}%`,
-                      top: `${pin.y}%`,
+                      left: spot ? `${spot.left}px` : `${pin.x}%`,
+                      top: spot ? `${spot.top}px` : `${pin.y}%`,
                       visibility: visible ? "visible" : "hidden",
                     }}
                     aria-current={active === pin.n ? "true" : undefined}
@@ -228,13 +285,14 @@ export function FixInteractive({ fix }: { fix: Fix }) {
                       openProblem(pin.n, "problem");
                     }}
                   >
-                    {pin.n}
+                    <span className="pin-face">{pin.n}</span>
                   </a>
                 );
               })}
             </div>
           </div>
           <div className="handle" aria-hidden="true">
+            <span className="handle-grab" />
             <span className="handle-line" />
           </div>
         </div>

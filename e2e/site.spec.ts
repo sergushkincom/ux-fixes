@@ -121,6 +121,94 @@ test("the import sketch enables copy after connect", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Zoom");
 });
 
+test("public pages keep the written lines and hide draft notes", async ({ page }) => {
+  for (const path of ["/", "/log", "/granola-import"]) {
+    await page.goto(path);
+    expect(await page.content()).not.toContain("[DENYS:");
+  }
+  await page.goto("/");
+  await expect(
+    page.getByText(
+      "I log what annoys me in the products I use daily. I pick one, break it down, and redesign it.",
+    ),
+  ).toBeVisible();
+  await page.goto("/granola-import");
+  await expect(
+    page.getByText(
+      "I open Import transcripts and the one path is buried in a chip row and three equal accordions.",
+    ),
+  ).toBeVisible();
+});
+
+test("the comparison works with a thumb on a phone and a tablet", async ({ page }) => {
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/granola-import");
+    const frame = page.getByTestId("comparison");
+    await frame.scrollIntoViewIfNeeded();
+    const slider = page.getByRole("slider", { name: "Compare before and after" });
+    await expect(slider).toBeVisible();
+
+    const layout = await page.evaluate(() => {
+      function box(element: Element) {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+      }
+      const grab = document.querySelector(".handle-grab");
+      const range = document.querySelector(".compare-range");
+      if (!grab || !range) return null;
+      return {
+        grab: box(grab),
+        pins: [...document.querySelectorAll(".pin")].map((pin) => ({
+          ...box(pin),
+          hidden: getComputedStyle(pin).visibility === "hidden",
+        })),
+        thumb: getComputedStyle(range, "::-webkit-slider-thumb").width,
+        rangeHeight: range.getBoundingClientRect().height,
+      };
+    });
+    if (!layout) throw new Error("comparison controls are missing");
+    expect(layout.pins).toHaveLength(5);
+    expect(Number.parseFloat(layout.thumb)).toBeGreaterThanOrEqual(44);
+    expect(layout.rangeHeight).toBeGreaterThanOrEqual(44);
+    for (const pin of layout.pins) {
+      expect(pin.hidden).toBe(false);
+      expect(pin.width).toBeGreaterThanOrEqual(44);
+      expect(pin.height).toBeGreaterThanOrEqual(44);
+      expect(pin.right).toBeLessThanOrEqual(layout.grab.left + 1);
+    }
+    for (let i = 0; i < layout.pins.length; i += 1) {
+      for (let j = i + 1; j < layout.pins.length; j += 1) {
+        const a = layout.pins[i];
+        const b = layout.pins[j];
+        const overlaps =
+          a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+        expect(overlaps).toBe(false);
+      }
+    }
+
+    const pin = page.getByRole("link", { name: "4. Three levels of nesting", exact: true });
+    await pin.click();
+    await expect(pin).toHaveAttribute("aria-current", "true");
+    await expect(page).toHaveURL(/#problem-4$/);
+    await expect(page.locator("#problem-4")).toBeInViewport();
+
+    const before = Number(await slider.inputValue());
+    await slider.scrollIntoViewIfNeeded();
+    const track = await slider.boundingBox();
+    if (!track) throw new Error("slider has no box");
+    await page.mouse.move(track.x + track.width * 0.82, track.y + track.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.width * 0.28, track.y + track.height / 2, { steps: 10 });
+    await page.mouse.up();
+    expect(Number(await slider.inputValue())).toBeLessThan(before - 10);
+    await expect(page).toHaveURL(/#problem-4$/);
+  }
+});
+
 test("a pin is clickable on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/granola-import");
