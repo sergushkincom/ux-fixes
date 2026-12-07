@@ -12,6 +12,8 @@ These are unofficial concepts.
 
 The log is where a fix starts. A line is logged, then breaking down, then fixed. A fixed line links to the case.
 
+Each line shows that as a small track. Chips above the list filter by status and show how many lines are in each. On a fixed line the complaint is struck through, and "See the fix" slides in when that case is a page on the site.
+
 Add one in `content/annoyances.ts`: the date, the product, the one line, and the status. Do not add a line you have not actually hit. When the case is on the site, set `status` to `fixed`, set `slug` to the fix, and put the same line on the fix as `annoyance`. The case shows it under "The annoyance". The home card uses it as the problem line.
 
 The page is [/log](/log). The header calls it Annoyance log.
