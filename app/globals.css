@@ -457,40 +457,156 @@ legend {
   max-width: 65ch;
 }
 
+.log-filters {
+  margin-top: 1.75rem;
+}
+
+.chip-count {
+  margin-left: 0.4rem;
+}
+
 .log {
   list-style: none;
-  margin: 1.75rem 0 0;
+  margin: 0.5rem 0 0;
   padding: 0;
 }
 
 .log li {
   display: grid;
-  grid-template-columns: 6.75rem 6.5rem minmax(0, 1fr) 8.5rem;
-  gap: 0.75rem;
-  align-items: baseline;
-  min-height: 3.25rem;
-  padding: 0.85rem 0;
+  grid-template-columns: 6.75rem 6.5rem minmax(0, 1fr);
+  gap: 0.35rem 0.75rem;
+  align-items: start;
+  padding: 1rem 0 1.1rem;
   border-top: 1px solid var(--rule);
 }
 
 .log time,
-.log-product,
-.log-status {
+.log-product {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
+  line-height: 1.55;
+  padding-top: 0.15rem;
+}
+
+.log-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
 }
 
 .log-line {
-  color: inherit;
+  position: relative;
+  margin: 0;
+  max-width: 65ch;
 }
 
-.log a.log-line {
-  text-underline-offset: 0.15em;
+.log-line-text.is-fixed {
+  /* A solid 2px rule on each wrapped line. Not a colour fade. */
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 calc(0.72em - 1px);
+  background-size: 100% 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: log-strike-draw 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
-.log-status {
-  text-align: right;
+.log-fix {
+  display: inline-block;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  animation: log-fix-in 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) 0.45s both;
+}
+
+.log-fix:focus-visible {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+.log-empty {
+  margin: 0.75rem 0 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
   color: var(--muted);
+}
+
+.status-track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--faint);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.status-track li {
+  display: flex;
+  align-items: center;
+  min-height: 1.25rem;
+}
+
+.status-mark {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-right: 0.35rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  flex: none;
+}
+
+.status-track li.is-reached {
+  color: var(--fg);
+}
+
+.status-track li.is-reached .status-mark {
+  background: currentColor;
+}
+
+.status-track li:not(:last-child)::after {
+  content: "";
+  width: 0.9rem;
+  height: 1px;
+  margin-inline: 0.4rem;
+  background: var(--rule);
+  flex: none;
+}
+
+.status-track li.is-linked:not(:last-child)::after {
+  background: var(--fg);
+}
+
+@keyframes log-strike-draw {
+  from {
+    background-size: 0% 2px;
+  }
+
+  to {
+    background-size: 100% 2px;
+  }
+}
+
+@keyframes log-fix-in {
+  from {
+    opacity: 0;
+    transform: translateX(-1.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .figure {
@@ -859,11 +975,11 @@ legend {
   .log li {
     grid-template-columns: 1fr;
     gap: 0.2rem;
-    min-height: 0;
   }
 
-  .log-status {
-    text-align: left;
+  .log time,
+  .log-product {
+    padding-top: 0;
   }
 
   .top-links {
@@ -1694,5 +1810,19 @@ legend {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .log-line-text.is-fixed,
+  .log-fix {
+    animation: none;
+  }
+
+  .log-line-text.is-fixed {
+    background-size: 100% 2px;
+  }
+
+  .log-fix {
+    opacity: 1;
+    transform: none;
   }
 }

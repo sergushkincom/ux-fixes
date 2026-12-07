@@ -16,7 +16,7 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
   await page.getByRole("link", { name: "Annoyance log" }).click();
   await expect(page).toHaveURL(/\/log$/);
   await expect(page.getByRole("heading", { level: 1, name: "Annoyance log" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /chip row/ })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "See the fix" })).toHaveAttribute(
     "href",
     "/granola-import",
   );
@@ -119,6 +119,78 @@ test("the import sketch enables copy after connect", async ({ page }) => {
   await copy.click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Zoom");
+});
+
+test("the log filters by status from the keyboard", async ({ page }) => {
+  await page.goto("/log");
+  const all = page.getByRole("button", { name: "All 1" });
+  const logged = page.getByRole("button", { name: "Logged 0" });
+  const breaking = page.getByRole("button", { name: "Breaking down 0" });
+  const fixed = page.getByRole("button", { name: "Fixed 1" });
+
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(logged).toHaveAttribute("aria-pressed", "false");
+  await expect(breaking).toHaveAttribute("aria-pressed", "false");
+  await expect(fixed).toHaveAttribute("aria-pressed", "false");
+
+  const steps = page.getByRole("list", { name: "Status" }).getByRole("listitem");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).toHaveText(/Logged/);
+  await expect(steps.nth(0)).toContainText("done");
+  await expect(steps.nth(1)).toHaveText(/Breaking down/);
+  await expect(steps.nth(1)).toContainText("done");
+  await expect(steps.nth(2)).toContainText("Fixed");
+  await expect(steps.nth(2)).toHaveAttribute("aria-current", "step");
+
+  const strike = page.getByTestId("log-strike");
+  await expect(strike).toHaveCSS("animation-name", "none");
+  await expect(strike).toHaveCSS("text-decoration-line", "none");
+  const background = await strike.evaluate((element) => getComputedStyle(element).backgroundSize);
+  expect(background.startsWith("100%")).toBe(true);
+  const link = page.getByRole("link", { name: "See the fix" });
+  await expect(link).toHaveCSS("animation-name", "none");
+  await expect(link).toHaveCSS("opacity", "1");
+  await expect(link).toHaveAttribute("href", "/granola-import");
+
+  await logged.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/status=logged/);
+  await expect(logged).toHaveAttribute("aria-pressed", "true");
+  await expect(all).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".log-empty")).toHaveText("Nothing in this status.");
+  await expect(link).toHaveCount(0);
+
+  await breaking.focus();
+  await page.keyboard.press("Space");
+  await expect(page).toHaveURL(/status=breaking-down/);
+  await expect(breaking).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".log-empty")).toHaveText("Nothing in this status.");
+
+  await fixed.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/status=fixed/);
+  await expect(fixed).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: "See the fix" })).toHaveAttribute("href", "/granola-import");
+  await page.getByRole("link", { name: "See the fix" }).click();
+  await expect(page).toHaveURL(/\/granola-import$/);
+});
+
+test("a fixed line draws the strike and slides the fix link in", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/log");
+  const strike = page.getByTestId("log-strike");
+  const link = page.getByRole("link", { name: "See the fix" });
+  await expect(strike).toHaveCSS("animation-name", "log-strike-draw");
+  await expect(link).toHaveCSS("animation-name", "log-fix-in");
+  await strike.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
+  await link.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
+  await expect(link).toHaveCSS("opacity", "1");
+  const background = await strike.evaluate((element) => getComputedStyle(element).backgroundSize);
+  expect(Number.parseFloat(background)).toBeGreaterThan(0);
 });
 
 test("public pages keep the written lines and hide draft notes", async ({ page }) => {

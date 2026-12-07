@@ -12,6 +12,7 @@ People who read Denys Sergushkin’s posts, and anyone he sends a link. The writ
 
 - A thin sticky header: the ux-fixes mark, Annoyance log, and a link to the GitHub repo
 - Annoyance log at `/log`, seeded with the Granola line once it became a case
+- Each log line has a three-step track: logged, breaking down, fixed. Chips filter by status and show the count. A fixed line strikes the complaint, and links to the case when that page exists
 - Home, with product-type and problem-type filters in the URL, keyboard access, a count, and an empty state
 - Granola, Import transcripts (`/granola-import`): comparison slider, pins linked to the problem list, the write-up, the principles, a link to the product, and a clickable sketch of the after screen that keeps its size when you use it
 - The import sketches say You, with a neutral avatar, instead of a personal name
