@@ -503,11 +503,11 @@ legend {
 }
 
 .log-line-text.is-fixed {
-  /* A 1px rule on each wrapped line. The gradient is a solid stroke, not a fade. */
+  /* A solid 2px rule on each wrapped line. Not a colour fade. */
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
-  background-position: 0 0.72em;
-  background-size: 100% 1px;
+  background-position: 0 calc(0.72em - 1px);
+  background-size: 100% 2px;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   animation: log-strike-draw 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) both;
@@ -521,7 +521,7 @@ legend {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
-  animation: log-fix-in 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) 0.48s both;
+  animation: log-fix-in 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) 0.45s both;
 }
 
 .log-fix:focus-visible {
@@ -589,18 +589,18 @@ legend {
 
 @keyframes log-strike-draw {
   from {
-    background-size: 0% 1px;
+    background-size: 0% 2px;
   }
 
   to {
-    background-size: 100% 1px;
+    background-size: 100% 2px;
   }
 }
 
 @keyframes log-fix-in {
   from {
     opacity: 0;
-    transform: translateX(-0.75rem);
+    transform: translateX(-1.25rem);
   }
 
   to {
@@ -1818,7 +1818,7 @@ legend {
   }
 
   .log-line-text.is-fixed {
-    background-size: 100% 1px;
+    background-size: 100% 2px;
   }
 
   .log-fix {
