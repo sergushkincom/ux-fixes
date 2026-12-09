@@ -22,7 +22,11 @@ export async function generateMetadata({
   return {
     title: fix.title,
     description: fix.problem,
+    alternates: {
+      canonical: `/${fix.slug}`,
+    },
     openGraph: {
+      url: `/${fix.slug}`,
       title: fix.title,
       description: fix.problem,
     },

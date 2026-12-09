@@ -3,11 +3,21 @@ import type { Metadata } from "next";
 import { LogBrowser, LogStatic } from "@/components/log-browser";
 import { Shell } from "@/components/shell";
 import { fixes } from "@/content/fixes";
-import { homeDisclaimer } from "@/content/site";
+import { homeDisclaimer, siteName } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Annoyance log",
   description: "A running list of product annoyances, and the ones that became a fix.",
+  alternates: {
+    canonical: "/log",
+  },
+  openGraph: {
+    url: "/log",
+    title: "Annoyance log",
+    description: "A running list of product annoyances, and the ones that became a fix.",
+    siteName,
+    type: "website",
+  },
 };
 
 export default function LogPage() {
