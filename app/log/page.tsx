@@ -18,6 +18,11 @@ export const metadata: Metadata = {
     siteName,
     type: "website",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Annoyance log",
+    description: "A running list of product annoyances, and the ones that became a fix.",
+  },
 };
 
 export default function LogPage() {
