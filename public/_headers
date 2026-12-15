@@ -1,0 +1,12 @@
+# Cloudflare Pages headers. The share cards and the icon are written to out/
+# without a file extension, so their type is set here.
+/opengraph-image
+  Content-Type: image/png
+/twitter-image
+  Content-Type: image/png
+/log/opengraph-image
+  Content-Type: image/png
+/log/twitter-image
+  Content-Type: image/png
+/icon
+  Content-Type: image/png

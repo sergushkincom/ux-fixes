@@ -6,6 +6,7 @@ import { FixInteractive } from "@/components/fix-interactive";
 import { FixPrototype } from "@/components/prototypes/registry";
 import { Shell } from "@/components/shell";
 import { fixes, getFix, neighborsOf, tagLabels } from "@/content/fixes";
+import { ogSize } from "@/lib/og";
 
 export function generateStaticParams() {
   return fixes.map((fix) => ({ slug: fix.slug }));
@@ -19,6 +20,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const fix = getFix(slug);
   if (!fix) return {};
+  const image = {
+    url: `/${fix.slug}/og.png`,
+    ...ogSize,
+    alt: `${fix.product} — ${fix.title}`,
+    type: "image/png",
+  };
   return {
     title: fix.title,
     description: fix.problem,
@@ -29,11 +36,13 @@ export async function generateMetadata({
       url: `/${fix.slug}`,
       title: fix.title,
       description: fix.problem,
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: fix.title,
       description: fix.problem,
+      images: [image],
     },
   };
 }

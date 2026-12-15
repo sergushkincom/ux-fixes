@@ -13,3 +13,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 }
+
+// Written once at build time into out/.
+export const dynamic = "force-static";
