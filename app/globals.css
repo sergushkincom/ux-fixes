@@ -308,6 +308,7 @@ legend {
 .num,
 .pin,
 .compare-label,
+.thumb-label,
 .pager,
 .copy,
 .time {
@@ -370,12 +371,87 @@ legend {
   position: relative;
   width: 9rem;
   height: 7rem;
+  overflow: hidden;
   border: 1px solid var(--rule);
+  background: var(--bg);
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.thumb-shot,
+.thumb-wipe {
+  position: absolute;
+  inset: 0;
+}
+
+.thumb-wipe {
+  /* Left to right. The reduced-motion block turns this into a jump. */
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.thumb picture {
+  position: absolute;
+  inset: 0;
+  display: block;
 }
 
 .thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: top;
+}
+
+.thumb-label {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  bottom: 0;
+  padding: 0.12rem 0.38rem 0.14rem;
+  background: #fff;
+  color: #111;
+  border-top: 1px solid #111;
+  border-right: 1px solid #111;
+  font-size: 0.6875rem;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.thumb-label-after {
+  display: none;
+}
+
+.thumb.is-after .thumb-label-before,
+.card:not(.is-touch):has(.card-link:focus-visible) .thumb-label-before {
+  display: none;
+}
+
+.thumb.is-after .thumb-label-after,
+.card:not(.is-touch):has(.card-link:focus-visible) .thumb-label-after {
+  display: block;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover:not(.is-touch) .thumb-wipe {
+    clip-path: inset(0 0 0 0);
+  }
+
+  .card:hover:not(.is-touch) .thumb-label-before {
+    display: none;
+  }
+
+  .card:hover:not(.is-touch) .thumb-label-after {
+    display: block;
+  }
+}
+
+.card:not(.is-touch):has(.card-link:focus-visible) .thumb-wipe,
+.thumb.is-after .thumb-wipe {
+  clip-path: inset(0 0 0 0);
 }
 
 .empty {
@@ -1824,5 +1900,9 @@ legend {
   .log-fix {
     opacity: 1;
     transform: none;
+  }
+
+  .thumb-wipe {
+    transition: none;
   }
 }

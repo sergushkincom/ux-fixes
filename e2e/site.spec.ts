@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -296,6 +296,107 @@ test("a pin is clickable on a narrow screen", async ({ page }) => {
   await connect.scrollIntoViewIfNeeded();
   await connect.click();
   await expect(page.getByRole("button", { name: "Copy import prompt" })).toBeEnabled();
+});
+
+async function wipeClip(page: Page) {
+  return page.locator(".thumb-wipe").evaluate((element) => getComputedStyle(element).clipPath);
+}
+
+async function finishWipe(page: Page) {
+  await page.locator(".thumb-wipe").evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
+}
+
+test("the home card rests on before and wipes to after", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const images: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "image") images.push(new URL(request.url()).pathname);
+  });
+  await page.goto("/");
+
+  const link = page.getByRole("link", { name: /Import transcripts/ });
+  await expect(link).not.toHaveAccessibleName(/Before|After/);
+  await expect(page.locator(".thumb-label-before")).toBeVisible();
+  await expect(page.locator(".thumb-label-after")).toBeHidden();
+  await expect(page.locator(".thumb-shot img")).toHaveAttribute("src", "/fixes/granola-import/before.png");
+  await expect(page.locator(".thumb-wipe img")).toHaveAttribute("src", "/fixes/granola-import/after.png");
+  expect(await wipeClip(page)).toContain("100%");
+  expect(images.some((path) => path.includes("/_next/image"))).toBe(false);
+  expect(images).toContain("/fixes/granola-import/before.avif");
+  expect(images).toContain("/fixes/granola-import/after.avif");
+
+  const duration = await page
+    .locator(".thumb-wipe")
+    .evaluate((element) => getComputedStyle(element).transitionDuration);
+  expect(Number.parseFloat(duration)).toBeGreaterThan(0.2);
+
+  await page.locator(".card").hover();
+  await finishWipe(page);
+  expect(await wipeClip(page)).toBe("inset(0px)");
+  await expect(page.locator(".thumb-label-after")).toBeVisible();
+  await expect(page.locator(".thumb-label-before")).toBeHidden();
+
+  await page.locator(".home-title").hover();
+  await finishWipe(page);
+  expect(await wipeClip(page)).toContain("100%");
+  await expect(page.locator(".thumb-label-before")).toBeVisible();
+
+  await link.focus();
+  await finishWipe(page);
+  expect(await wipeClip(page)).toBe("inset(0px)");
+  await expect(page.locator(".thumb-label-after")).toBeVisible();
+
+  await page.locator("[data-testid=card-thumb]").click();
+  await expect(page).toHaveURL(/\/granola-import$/);
+});
+
+test("reduced motion swaps the home card without a wipe", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const duration = await page
+    .locator(".thumb-wipe")
+    .evaluate((element) => getComputedStyle(element).transitionDuration);
+  expect(Number.parseFloat(duration)).toBeLessThan(0.05);
+
+  await page.getByRole("link", { name: /Import transcripts/ }).focus();
+  expect(await wipeClip(page)).toBe("inset(0px)");
+  await expect(page.locator(".thumb-label-after")).toBeVisible();
+  await expect(page.locator(".thumb-label-before")).toBeHidden();
+});
+
+test.describe("a touch on the home card", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a tap on the thumbnail toggles and the title still opens the fix", async ({ page }) => {
+    await page.goto("/");
+    expect(
+      await page.evaluate(() => window.matchMedia("(hover: none), (pointer: coarse)").matches),
+    ).toBe(true);
+
+    const thumb = page.locator("[data-testid=card-thumb]");
+    const box = await thumb.boundingBox();
+    if (!box) throw new Error("thumbnail has no box");
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+    await page.touchscreen.tap(point.x, point.y);
+    await expect(page).toHaveURL("/");
+    await expect(thumb).toHaveClass(/is-after/);
+    expect(await wipeClip(page)).toBe("inset(0px)");
+    await expect(page.locator(".thumb-label-after")).toBeVisible();
+
+    await page.touchscreen.tap(point.x, point.y);
+    await expect(page).toHaveURL("/");
+    await expect(thumb).not.toHaveClass(/is-after/);
+    expect(await wipeClip(page)).toContain("100%");
+    await expect(page.locator(".thumb-label-before")).toBeVisible();
+
+    const title = await page.getByRole("heading", { name: "Import transcripts" }).boundingBox();
+    if (!title) throw new Error("title has no box");
+    await page.touchscreen.tap(title.x + 12, title.y + title.height / 2);
+    await expect(page).toHaveURL(/\/granola-import$/);
+  });
 });
 
 test("prototype clicks do not shift the page", async ({ page }) => {
