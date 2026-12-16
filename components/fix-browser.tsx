@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { fixes, tagLabels } from "@/content/fixes";
-import type { Fix } from "@/content/types";
+import type { Fix, FixImage } from "@/content/types";
 import { PROBLEM_TYPES, PRODUCT_TYPES } from "@/content/types";
 import {
   buildFilterQuery,
@@ -78,11 +78,96 @@ function ProductName({ fix }: { fix: Fix }) {
   );
 }
 
-function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
+function Still({
+  image,
+  priority,
+}: {
+  image: FixImage;
+  priority?: "high" | "low" | "auto";
+}) {
+  const stem = image.src.endsWith(".png") ? image.src.slice(0, -4) : "";
   return (
-    <li className="card">
+    <picture>
+      {stem ? (
+        <>
+          <source srcSet={`${stem}.avif`} type="image/avif" />
+          <source srcSet={`${stem}.webp`} type="image/webp" />
+        </>
+      ) : null}
+      {/* Avif and webp are already in public/. This card does not call the image optimizer. */}
+      <img
+        src={image.src}
+        alt=""
+        width={image.width}
+        height={image.height}
+        decoding="async"
+        draggable={false}
+        loading={priority === "low" ? "lazy" : "eager"}
+        fetchPriority={priority}
+      />
+    </picture>
+  );
+}
+
+function coarsePointer() {
+  return window.matchMedia("(hover: none), (pointer: coarse)").matches;
+}
+
+function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
+  const [showAfter, setShowAfter] = useState(false);
+  const [touch, setTouch] = useState(false);
+  const gesture = useRef<{ x: number; y: number; thumb: boolean } | null>(null);
+
+  function onPointerDown(event: PointerEvent<HTMLAnchorElement>) {
+    if (event.pointerType === "mouse" && touch) {
+      setTouch(false);
+      setShowAfter(false);
+    }
+    if (event.pointerType !== "touch" || !event.isPrimary) {
+      gesture.current = null;
+      return;
+    }
+    const target = event.target;
+    const onThumb = target instanceof Element && Boolean(target.closest("[data-testid=card-thumb]"));
+    gesture.current = { x: event.clientX, y: event.clientY, thumb: onThumb };
+    if (onThumb) setTouch(true);
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLAnchorElement>) {
+    if (event.pointerType !== "mouse" || !touch) return;
+    setTouch(false);
+    setShowAfter(false);
+  }
+
+  // The card stays one link. A mouse click, a modified click, and Enter open the fix.
+  // A touch on the thumbnail only flips the preview, so the title still opens on the first tap.
+  function onClick(event: MouseEvent<HTMLAnchorElement>) {
+    const start = gesture.current;
+    gesture.current = null;
+    if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+    const target = event.target;
+    const onThumb = target instanceof Element && Boolean(target.closest("[data-testid=card-thumb]"));
+    if (!onThumb) return;
+    const touched = Boolean(start?.thumb);
+    if (!touched && !coarsePointer()) return;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return;
+    event.preventDefault();
+    setShowAfter((value) => !value);
+  }
+
+  return (
+    <li className={touch ? "card is-touch" : "card"}>
       <ProductName fix={fix} />
-      <Link href={`/${fix.slug}`} className="card-link">
+      <Link
+        href={`/${fix.slug}`}
+        className="card-link"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerCancel={() => {
+          gesture.current = null;
+        }}
+        onClick={onClick}
+      >
         <div>
           <h2 className="card-title">{fix.title}</h2>
           <p className="problem">{fix.annoyance}</p>
@@ -92,14 +177,19 @@ function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
             ))}
           </ul>
         </div>
-        <div className="thumb">
-          <Image
-            src={fix.after.src}
-            alt=""
-            fill
-            sizes="144px"
-            priority={priority}
-          />
+        <div
+          className={showAfter ? "thumb is-after" : "thumb"}
+          data-testid="card-thumb"
+          aria-hidden="true"
+        >
+          <div className="thumb-shot">
+            <Still image={fix.before} priority={priority ? "high" : "low"} />
+          </div>
+          <div className="thumb-wipe">
+            <Still image={fix.after} priority={priority ? "auto" : "low"} />
+          </div>
+          <span className="thumb-label thumb-label-before">Before</span>
+          <span className="thumb-label thumb-label-after">After</span>
         </div>
       </Link>
     </li>
