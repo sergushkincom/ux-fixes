@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 import { getFix } from "@/content/fixes";
 import { homeDisclaimer, homeIntro, siteName } from "@/content/site";
@@ -9,8 +8,6 @@ import { homeDisclaimer, homeIntro, siteName } from "@/content/site";
 export const ogSize = { width: 1200, height: 630 };
 
 async function readBase64(path: string) {
-  "use cache";
-  cacheLife("max");
   const bytes = await readFile(path);
   return bytes.toString("base64");
 }

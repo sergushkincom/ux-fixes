@@ -12,6 +12,7 @@ describe("siteUrl", () => {
       "VERCEL_ENV",
       "VERCEL_PROJECT_PRODUCTION_URL",
       "VERCEL_URL",
+      "CF_PAGES_URL",
     ]) {
       vi.stubEnv(key, env[key] ?? "");
     }
@@ -42,6 +43,11 @@ describe("siteUrl", () => {
       VERCEL_URL: "ux-fixes-abc123-team.vercel.app",
     });
     expect(siteUrl()).toBe("https://ux-fixes-abc123-team.vercel.app");
+  });
+
+  it("uses the Cloudflare Pages deployment URL", () => {
+    stub({ CF_PAGES_URL: "https://abc123.ux-fixes.pages.dev" });
+    expect(siteUrl()).toBe("https://abc123.ux-fixes.pages.dev");
   });
 
   it("falls back to localhost", () => {
