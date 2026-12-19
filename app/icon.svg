@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    :root { color-scheme: light dark; }
+    rect { fill: #fff; }
+    path { fill: none; stroke: #141414; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #000; }
+      path { stroke: #f3f3f3; }
+    }
+  </style>
+  <rect width="32" height="32"/>
+  <g transform="translate(4 4) scale(1.333)">
+    <path d="M1.5 13.5h7"/>
+    <path d="M2.4 11.4 7.6 4"/>
+    <path d="M10.2 15 13.2 8.4 16.2 15"/>
+    <path d="M9.6 6.2h7"/>
+  </g>
+</svg>

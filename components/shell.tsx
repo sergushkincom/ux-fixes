@@ -45,7 +45,10 @@ export function Shell({
       </main>
       <footer className="footer">
         <p>{disclaimer}</p>
-        <p className="copy">© 2026 sergushkin.com</p>
+        <p className="copy">
+          © 2026{" "}
+          <a href="https://sergushkin.dev">sergushkin.dev</a>
+        </p>
       </footer>
       </div>
     </div>

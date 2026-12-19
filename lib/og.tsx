@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getFix } from "@/content/fixes";
-import { homeDisclaimer, homeIntro, siteName } from "@/content/site";
 
 // Inter, SIL Open Font License. https://github.com/rsms/inter
 export const ogSize = { width: 1200, height: 630 };
@@ -31,41 +30,6 @@ async function fontFiles() {
       style: "normal" as const,
     },
   ];
-}
-
-export async function homeOg() {
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          background: "#fff",
-          color: "#111",
-          padding: "72px",
-          fontFamily: "Inter",
-        }}
-      >
-        <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: "-0.03em" }}>{siteName}</div>
-        <div
-          style={{
-            fontSize: 52,
-            fontWeight: 500,
-            letterSpacing: "-0.03em",
-            lineHeight: 1.15,
-            marginTop: 56,
-            maxWidth: 920,
-          }}
-        >
-          {homeIntro}
-        </div>
-        <div style={{ marginTop: "auto", fontSize: 24, lineHeight: 1.4 }}>{homeDisclaimer}</div>
-      </div>
-    ),
-    { ...ogSize, fonts: await fontFiles() },
-  );
 }
 
 export async function fixOg(slug: string) {

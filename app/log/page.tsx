@@ -4,6 +4,7 @@ import { LogBrowser, LogStatic } from "@/components/log-browser";
 import { Shell } from "@/components/shell";
 import { fixes } from "@/content/fixes";
 import { homeDisclaimer, siteName } from "@/content/site";
+import { shareImage } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Annoyance log",
@@ -17,11 +18,13 @@ export const metadata: Metadata = {
     description: "A running list of product annoyances, and the ones that became a fix.",
     siteName,
     type: "website",
+    images: [shareImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "Annoyance log",
     description: "A running list of product annoyances, and the ones that became a fix.",
+    images: [shareImage],
   },
 };
 

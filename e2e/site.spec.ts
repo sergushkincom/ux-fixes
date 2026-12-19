@@ -10,12 +10,29 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "UX fixes" })).toBeVisible();
   await expect(page.locator(".topbar")).toBeVisible();
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/og\.png$/);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", /\/og\.png$/);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    "content",
+    "summary_large_image",
+  );
+  await expect(page.getByRole("link", { name: "sergushkin.dev" })).toHaveAttribute(
+    "href",
+    "https://sergushkin.dev",
+  );
+  const icon = await page.request.get("/favicon.ico");
+  expect(icon.ok()).toBe(true);
+  const card = await page.request.get("/og.png");
+  expect(card.ok()).toBe(true);
+  expect(card.headers()["content-type"]).toContain("image/png");
   const github = page.getByRole("link", { name: "GitHub" });
   await expect(github).toHaveAttribute("href", "https://github.com/sergushkincom/ux-fixes");
   await expect(github).toHaveAttribute("rel", "noopener noreferrer");
   await page.getByRole("link", { name: "Annoyance log" }).click();
   await expect(page).toHaveURL(/\/log$/);
   await expect(page.getByRole("heading", { level: 1, name: "Annoyance log" })).toBeVisible();
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/og\.png$/);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", /\/og\.png$/);
   await expect(page.getByRole("link", { name: "See the fix" })).toHaveAttribute(
     "href",
     "/granola-import",
