@@ -33,3 +33,12 @@ export function siteUrl(): string {
 function stripHost(value: string): string {
   return value.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
+
+// Static share card in public/. Crawlers load this file; nothing is drawn on a visit.
+export const shareImage = {
+  url: "/og.png",
+  width: 1200,
+  height: 630,
+  alt: "UX fixes",
+  type: "image/png",
+};

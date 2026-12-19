@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { homeIntro, siteName } from "@/content/site";
-import { siteUrl } from "@/lib/site";
+import { shareImage, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -27,11 +27,13 @@ export const metadata: Metadata = {
     description: homeIntro,
     siteName,
     type: "website",
+    images: [shareImage],
   },
   twitter: {
     card: "summary_large_image",
     title: siteName,
     description: homeIntro,
+    images: [shareImage],
   },
 };
 
