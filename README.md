@@ -1,5 +1,7 @@
 # UX fixes
 
+Live: [https://ux-fixes.sergushkin.dev](https://ux-fixes.sergushkin.dev)
+
 I keep a running list of everything that annoys me in products I use daily. Once a week I pick one and fix it.
 
 [DENYS: confirm the cadence]
