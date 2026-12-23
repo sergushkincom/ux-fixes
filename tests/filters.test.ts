@@ -3,10 +3,12 @@ import { fixes, neighborsOf } from "@/content/fixes";
 import {
   buildFilterQuery,
   emptyFilters,
+  FILTERS_FROM,
   filterFixes,
   filtersAreActive,
   filtersFromSuggestion,
   fixCountLabel,
+  hasEnoughToFilter,
   parseFilterQuery,
   problemFilterCounts,
   productFilterCounts,
@@ -14,6 +16,14 @@ import {
   toggleFilter,
 } from "@/lib/filters";
 import { parseSearchQuery } from "@/lib/search";
+
+describe("hasEnoughToFilter", () => {
+  it("brings search and filters back once the list reaches the threshold", () => {
+    expect(hasEnoughToFilter(1)).toBe(false);
+    expect(hasEnoughToFilter(FILTERS_FROM - 1)).toBe(false);
+    expect(hasEnoughToFilter(FILTERS_FROM)).toBe(true);
+  });
+});
 
 describe("parseFilterQuery", () => {
   it("returns nothing selected when the query is empty", () => {
