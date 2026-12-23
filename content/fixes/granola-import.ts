@@ -58,7 +58,7 @@ const fix: Fix = {
   ],
   fix: [
     "The current Settings › Import transcripts screen buries one path (pick a source, pick a method, connect, then act) inside a platform chip row plus three equal accordions, mixes connection status with instructions, nests agent tabs three levels deep, and leaves “Copy instruction” active before setup is finished.",
-    "The concept turns that into one path: a “Your import path” status strip (source → agent → Granola), source cards that drive the screen, one segmented control for the import method (with “With AI agent” marked Recommended), a Connect panel with a live checklist, and a single primary action — “Copy import prompt” — locked until Zoom is connected, with the hint “Available after Zoom is connected.”",
+    "The concept turns that into one path: a “Your import path” status strip, source cards that drive the screen, one segmented control for the import method (with “With AI agent” marked Recommended), a setup panel that matches the method, and one primary action locked until that setup is done. For Zoom with an AI agent, the action is “Copy import prompt”, locked until Zoom is connected, with the hint “Available after Zoom is connected.” Upload and paste end with Import, locked until an export or a transcript is there.",
   ],
   principles: [
     {
@@ -79,7 +79,7 @@ const fix: Fix = {
     },
     {
       title: "One primary action",
-      line: "‘Copy import prompt’ ends the flow, disabled until Zoom is connected, with a hint why.",
+      line: "The primary action ends the flow, disabled until setup is done, with a hint why.",
     },
   ],
   applied: [
@@ -97,7 +97,7 @@ const fix: Fix = {
   after: {
     src: "/fixes/granola-import/after.png",
     width: 2048,
-    height: 1696,
+    height: 2246,
     alt: "After, a concept. Granola Settings, Import transcripts. A path from Zoom to Claude to Granola, source cards, one method control, and Copy import prompt locked until Zoom is connected.",
   },
 };

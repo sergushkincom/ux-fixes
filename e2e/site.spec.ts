@@ -135,10 +135,10 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
   await expect(page.getByRole("link", { name: "Code" })).toHaveCount(0);
 
   const slider = page.getByRole("slider", { name: "Compare before and after" });
-  await expect(slider).toHaveValue("88");
+  await expect(slider).toHaveValue("50");
   await slider.focus();
   await slider.press("ArrowLeft");
-  await expect(slider).toHaveValue("87");
+  await expect(slider).toHaveValue("49");
 
   await page.locator("#problem-1").click();
   await expect(page).toHaveURL(/\/granola-import#problem-1$/);
@@ -198,6 +198,27 @@ test("the import sketch enables copy after connect", async ({ page }) => {
   await copy.click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Zoom");
+
+  await page.locator(".proto-choice", { hasText: "Otter" }).click();
+  await expect(page.getByRole("radio", { name: /Upload export/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /With AI agent/ })).toBeDisabled();
+  await expect(page.getByTestId("import-path")).toContainText("Export needed");
+  const importExport = page.getByRole("button", { name: "Import export" });
+  await expect(importExport).toBeDisabled();
+  await page.getByRole("button", { name: "Choose sample export" }).click();
+  await expect(importExport).toBeEnabled();
+  await importExport.click();
+  await expect(page.getByRole("button", { name: "Imported" })).toBeVisible();
+
+  await page.locator(".proto-choice", { hasText: "Zoom" }).click();
+  await page.locator(".proto-segment label", { hasText: "Paste manually" }).click();
+  await expect(page.getByTestId("import-path")).toContainText("Transcript needed");
+  const importPaste = page.getByRole("button", { name: "Import transcript" });
+  await expect(importPaste).toBeDisabled();
+  await page.getByLabel("Transcript").fill("Alex: We should import this.");
+  await expect(importPaste).toBeEnabled();
+  await importPaste.click();
+  await expect(page.getByRole("button", { name: "Imported" })).toBeVisible();
 });
 
 test("quick search, slash, escape, and reset on the home list", async ({ page }) => {
@@ -372,24 +393,46 @@ test("the comparison works with a thumb on a phone and a tablet", async ({ page 
           ...box(pin),
           hidden: getComputedStyle(pin).visibility === "hidden",
         })),
-        thumb: getComputedStyle(range, "::-webkit-slider-thumb").width,
+        knob: getComputedStyle(document.querySelector(".handle-line")!, "::after").width,
         rangeHeight: range.getBoundingClientRect().height,
       };
     });
     if (!layout) throw new Error("comparison controls are missing");
     expect(layout.pins).toHaveLength(5);
-    expect(Number.parseFloat(layout.thumb)).toBeGreaterThanOrEqual(44);
+    expect(Number.parseFloat(layout.knob)).toBeLessThanOrEqual(24);
     expect(layout.rangeHeight).toBeGreaterThanOrEqual(44);
     for (const pin of layout.pins) {
+      expect(pin.hidden).toBe(true);
+    }
+
+    await slider.fill("90");
+    await expect(page.getByRole("link", { name: "1. Choice with no effect", exact: true })).toBeVisible();
+    const revealed = await page.evaluate(() => {
+      function box(element: Element) {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+      }
+      const grab = document.querySelector(".handle-grab");
+      if (!grab) return null;
+      return {
+        grab: box(grab),
+        pins: [...document.querySelectorAll(".pin")].map((pin) => ({
+          ...box(pin),
+          hidden: getComputedStyle(pin).visibility === "hidden",
+        })),
+      };
+    });
+    if (!revealed) throw new Error("comparison handle is missing");
+    for (const pin of revealed.pins) {
       expect(pin.hidden).toBe(false);
       expect(pin.width).toBeGreaterThanOrEqual(44);
       expect(pin.height).toBeGreaterThanOrEqual(44);
-      expect(pin.right).toBeLessThanOrEqual(layout.grab.left + 1);
+      expect(pin.right).toBeLessThanOrEqual(revealed.grab.left + 1);
     }
-    for (let i = 0; i < layout.pins.length; i += 1) {
-      for (let j = i + 1; j < layout.pins.length; j += 1) {
-        const a = layout.pins[i];
-        const b = layout.pins[j];
+    for (let i = 0; i < revealed.pins.length; i += 1) {
+      for (let j = i + 1; j < revealed.pins.length; j += 1) {
+        const a = revealed.pins[i];
+        const b = revealed.pins[j];
         const overlaps =
           a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
         expect(overlaps).toBe(false);
@@ -418,16 +461,19 @@ test("the comparison works with a thumb on a phone and a tablet", async ({ page 
 test("a pin is clickable on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/granola-import");
+  const slider = page.getByRole("slider", { name: "Compare before and after" });
+  await slider.fill("90");
   const pin = page.getByRole("link", { name: "2. One choice, three accordions", exact: true });
+  await expect(pin).toBeVisible();
   await pin.scrollIntoViewIfNeeded();
   await pin.click();
   await expect(pin).toHaveAttribute("aria-current", "true");
   await expect(page).toHaveURL(/#problem-2$/);
 
   const scroll = page.getByTestId("prototype-scroll");
-  expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  expect(await scroll.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
   const connect = page.getByRole("button", { name: "Connect Zoom" });
-  await connect.scrollIntoViewIfNeeded();
+  await expect(connect).toBeVisible();
   await connect.click();
   await expect(page.getByRole("button", { name: "Copy import prompt" })).toBeEnabled();
 });

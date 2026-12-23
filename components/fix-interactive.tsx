@@ -12,7 +12,7 @@ function valueText(value: number) {
   return `${Math.round(value)}% before`;
 }
 
-const resting = 88;
+const resting = 50;
 
 export function FixInteractive({ fix }: { fix: Fix }) {
   const [value, setValue] = useState(resting);
@@ -110,7 +110,7 @@ export function FixInteractive({ fix }: { fix: Fix }) {
       placePins(fix.pins, {
         width: metrics.width,
         height: metrics.height,
-        clip: Math.min(value, resting),
+        clip: value,
         pin: touchPin,
         handle: touchHandle,
       }).map((pin) => [pin.n, pin]),

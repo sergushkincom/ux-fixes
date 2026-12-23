@@ -53,17 +53,17 @@ describe("placePins", () => {
     const [pin] = placePins([{ n: 1, x: 84, y: 50 }], {
       width: 350,
       height: 244,
-      clip: 88,
+      clip: 50,
       pin: touchPin,
       handle: touchHandle,
     });
-    const clipPx = 350 * 0.88;
+    const clipPx = 350 * 0.5;
     expect(pin.left + touchPin / 2).toBeLessThanOrEqual(clipPx - touchHandle / 2 - touchHandleGap + 0.01);
   });
 
   it("separates the Granola pins on a phone and a tablet", () => {
-    const phone = { width: 350, height: 244, clip: 88, pin: touchPin, handle: touchHandle };
-    const tablet = { width: 728, height: 508, clip: 88, pin: touchPin, handle: touchHandle };
+    const phone = { width: 350, height: 244, clip: 50, pin: touchPin, handle: touchHandle };
+    const tablet = { width: 728, height: 508, clip: 50, pin: touchPin, handle: touchHandle };
     for (const frame of [phone, tablet]) {
       const placed = placePins(granola, frame);
       expect(placed).toHaveLength(granola.length);
