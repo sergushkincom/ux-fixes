@@ -1,8 +1,15 @@
 import { ANNOYANCE_STATUSES, type Annoyance, type AnnoyanceStatus } from "@/content/annoyances";
+import { matchesQuery, normalizeQuery } from "@/lib/search";
 
 export const LOG_FILTERS = [{ id: "all", label: "All" }, ...ANNOYANCE_STATUSES] as const;
 
 export type LogFilter = (typeof LOG_FILTERS)[number]["id"];
+
+export type LogSuggestion = {
+  id: LogFilter;
+  label: string;
+  count: number;
+};
 
 const filterIds = new Set<string>(LOG_FILTERS.map((item) => item.id));
 
@@ -16,9 +23,25 @@ export function parseLogFilter(input: string | { get(name: string): string | nul
   return "all";
 }
 
-export function logFilterPath(filter: LogFilter): string {
-  if (filter === "all") return "/log";
-  return `/log?status=${filter}`;
+export function logFiltersAreActive(filter: LogFilter, query = ""): boolean {
+  return filter !== "all" || normalizeQuery(query).length > 0;
+}
+
+export function logFilterPath(filter: LogFilter, query = ""): string {
+  const params = new URLSearchParams();
+  if (filter !== "all") params.set("status", filter);
+  const q = normalizeQuery(query);
+  if (q) params.set("q", q);
+  const search = params.toString();
+  return search ? `/log?${search}` : "/log";
+}
+
+export function logSearchText(item: Pick<Annoyance, "product" | "line">): string {
+  return `${item.product} ${item.line}`;
+}
+
+export function searchAnnoyances(items: readonly Annoyance[], query = ""): Annoyance[] {
+  return items.filter((item) => matchesQuery(logSearchText(item), query));
 }
 
 export function statusCounts(items: readonly Annoyance[]): Record<LogFilter, number> {
@@ -32,9 +55,27 @@ export function statusCounts(items: readonly Annoyance[]): Record<LogFilter, num
   return counts;
 }
 
-export function filterAnnoyances(items: readonly Annoyance[], filter: LogFilter): Annoyance[] {
-  if (filter === "all") return [...items];
-  return items.filter((item) => item.status === filter);
+export function filterAnnoyances(
+  items: readonly Annoyance[],
+  filter: LogFilter,
+  query = "",
+): Annoyance[] {
+  const searched = searchAnnoyances(items, query);
+  if (filter === "all") return searched;
+  return searched.filter((item) => item.status === filter);
+}
+
+export function suggestedLogFilters(
+  items: readonly Annoyance[],
+  current: LogFilter,
+  query = "",
+): LogSuggestion[] {
+  const counts = statusCounts(searchAnnoyances(items, query));
+  return LOG_FILTERS.filter((item) => item.id !== current && counts[item.id] > 0).map((item) => ({
+    id: item.id,
+    label: item.label,
+    count: counts[item.id],
+  }));
 }
 
 export function logCountLabel(count: number): string {

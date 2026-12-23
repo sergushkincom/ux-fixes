@@ -4,10 +4,16 @@ import {
   buildFilterQuery,
   emptyFilters,
   filterFixes,
+  filtersAreActive,
+  filtersFromSuggestion,
   fixCountLabel,
   parseFilterQuery,
+  problemFilterCounts,
+  productFilterCounts,
+  suggestedFixFilters,
   toggleFilter,
 } from "@/lib/filters";
+import { parseSearchQuery } from "@/lib/search";
 
 describe("parseFilterQuery", () => {
   it("returns nothing selected when the query is empty", () => {
@@ -57,6 +63,11 @@ describe("buildFilterQuery", () => {
     );
     expect(buildFilterQuery(filters)).toBe("product=ai-tools&problem=integrations");
   });
+
+  it("keeps the search text in the query", () => {
+    expect(buildFilterQuery(emptyFilters, " granola ")).toBe("q=granola");
+    expect(parseSearchQuery("q=granola&product=saas")).toBe("granola");
+  });
 });
 
 describe("filterFixes", () => {
@@ -82,6 +93,52 @@ describe("filterFixes", () => {
     expect(fixCountLabel(0)).toBe("0 fixes");
     expect(fixCountLabel(1)).toBe("1 fix");
     expect(fixCountLabel(2)).toBe("2 fixes");
+  });
+
+  it("matches a search against the product and the problem", () => {
+    expect(filterFixes(fixes, emptyFilters, "granola").map((fix) => fix.slug)).toEqual([
+      "granola-import",
+    ]);
+    expect(filterFixes(fixes, emptyFilters, "accordions")).toHaveLength(1);
+    expect(filterFixes(fixes, emptyFilters, "missing")).toEqual([]);
+    expect(filterFixes(fixes, parseFilterQuery("product=saas"), "granola")).toEqual([]);
+  });
+});
+
+describe("filter counts", () => {
+  it("counts each chip against the other group and the search", () => {
+    expect(productFilterCounts(fixes, emptyFilters)).toMatchObject({
+      saas: 0,
+      "ai-tools": 1,
+      "dev-tools": 0,
+      productivity: 1,
+    });
+    expect(problemFilterCounts(fixes, emptyFilters)).toMatchObject({
+      navigation: 0,
+      onboarding: 1,
+      integrations: 1,
+      "empty-states": 0,
+    });
+    expect(productFilterCounts(fixes, parseFilterQuery("problem=navigation"))["ai-tools"]).toBe(0);
+    expect(problemFilterCounts(fixes, emptyFilters, "granola").integrations).toBe(1);
+    expect(problemFilterCounts(fixes, emptyFilters, "missing").integrations).toBe(0);
+  });
+
+  it("suggests tags that still have a match", () => {
+    expect(suggestedFixFilters(fixes).map((item) => item.label)).toEqual([
+      "AI tools",
+      "Productivity",
+      "Onboarding",
+      "Integrations",
+    ]);
+    expect(suggestedFixFilters(fixes, "missing")).toEqual([]);
+    expect(filtersFromSuggestion({ group: "product", id: "ai-tools", label: "AI tools", count: 1 })).toEqual({
+      products: ["ai-tools"],
+      problems: [],
+    });
+    expect(filtersAreActive(emptyFilters)).toBe(false);
+    expect(filtersAreActive(emptyFilters, "granola")).toBe(true);
+    expect(filtersAreActive(parseFilterQuery("product=saas"))).toBe(true);
   });
 });
 

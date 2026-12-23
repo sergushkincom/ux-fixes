@@ -7,9 +7,12 @@ import {
   fixHref,
   logCountLabel,
   logFilterPath,
+  logFiltersAreActive,
   parseLogFilter,
+  searchAnnoyances,
   statusCounts,
   statusSteps,
+  suggestedLogFilters,
 } from "@/lib/log";
 
 const slugs = fixes.map((fix) => fix.slug);
@@ -55,6 +58,30 @@ describe("annoyance log", () => {
     expect(parseLogFilter(new URLSearchParams("status=logged"))).toBe("logged");
     expect(logFilterPath("all")).toBe("/log");
     expect(logFilterPath("breaking-down")).toBe("/log?status=breaking-down");
+    expect(logFilterPath("all", "granola")).toBe("/log?q=granola");
+    expect(logFilterPath("fixed", "granola")).toBe("/log?status=fixed&q=granola");
+  });
+
+  it("searches by product and the annoyance line", () => {
+    expect(searchAnnoyances(annoyances, "granola")).toHaveLength(1);
+    expect(searchAnnoyances(annoyances, "accordions")).toHaveLength(1);
+    expect(searchAnnoyances(annoyances, "missing")).toEqual([]);
+    expect(filterAnnoyances(annoyances, "fixed", "granola")).toHaveLength(1);
+    expect(filterAnnoyances(annoyances, "logged", "granola")).toEqual([]);
+    expect(statusCounts(searchAnnoyances(annoyances, "missing"))).toEqual({
+      all: 0,
+      logged: 0,
+      "breaking-down": 0,
+      fixed: 0,
+    });
+  });
+
+  it("suggests a status that still has a line", () => {
+    expect(suggestedLogFilters(annoyances, "logged").map((item) => item.id)).toEqual(["all", "fixed"]);
+    expect(suggestedLogFilters(annoyances, "all", "missing")).toEqual([]);
+    expect(logFiltersAreActive("all")).toBe(false);
+    expect(logFiltersAreActive("logged")).toBe(true);
+    expect(logFiltersAreActive("all", "granola")).toBe(true);
   });
 
   it("fills the track up to the current step", () => {

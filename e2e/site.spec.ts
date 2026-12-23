@@ -43,21 +43,29 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /Import transcripts/ })).toBeVisible();
 
-  const saas = page.getByRole("button", { name: "SaaS" });
+  await expect(page.getByRole("button", { name: "SaaS 0" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "AI tools 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Integrations 1" })).toBeVisible();
+
+  const saas = page.getByRole("button", { name: "SaaS 0" });
   await saas.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/product=saas/);
   await expect(page.getByText("Nothing matches these filters.")).toBeVisible();
   await expect(page.getByText("0 fixes")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Suggested filters" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "AI tools 1" }).nth(1)).toBeVisible();
 
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.locator(".reset-filters").click();
   await expect(page).toHaveURL("/");
 
-  const integrations = page.getByRole("button", { name: "Integrations" });
+  const integrations = page.getByRole("button", { name: "Integrations 1" });
   await integrations.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/problem=integrations/);
   await expect(page.getByText("1 fix")).toBeVisible();
+  await expect(page.getByRole("button", { name: "SaaS 0" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "AI tools 1" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Import transcripts/ })).toBeVisible();
 
   await page.getByRole("link", { name: /Import transcripts/ }).click();
@@ -138,12 +146,49 @@ test("the import sketch enables copy after connect", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Zoom");
 });
 
+test("quick search, slash, escape, and reset on the home list", async ({ page }) => {
+  await page.goto("/");
+  const search = page.getByRole("searchbox", { name: "Search" });
+  await expect(search).toBeVisible();
+  await expect(page.getByRole("button", { name: "SaaS 0" })).toBeEnabled();
+  await page.locator("h1").click();
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await search.fill("granola");
+  await expect(page).toHaveURL(/q=granola/);
+  await expect(page.getByText("1 fix")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Import transcripts/ })).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("granola/");
+
+  await search.fill("missing");
+  await expect(page.getByText("Nothing matches this search.")).toBeVisible();
+  await expect(page.getByText("0 fixes")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Suggested filters" })).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(search).not.toBeFocused();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByText("1 fix")).toBeVisible();
+
+  await page.getByRole("button", { name: "SaaS 0" }).click();
+  await expect(page.getByRole("button", { name: "Reset filters" })).toBeVisible();
+  await page.getByRole("group", { name: "Suggested filters" }).getByRole("button", { name: "Integrations 1" }).click();
+  await expect(page).toHaveURL(/problem=integrations/);
+  await expect(page.getByText("1 fix")).toBeVisible();
+  await page.locator(".reset-filters").click();
+  await expect(page).toHaveURL("/");
+});
+
 test("the log filters by status from the keyboard", async ({ page }) => {
   await page.goto("/log");
-  const all = page.getByRole("button", { name: "All 1" });
-  const logged = page.getByRole("button", { name: "Logged 0" });
-  const breaking = page.getByRole("button", { name: "Breaking down 0" });
-  const fixed = page.getByRole("button", { name: "Fixed 1" });
+  const status = page.getByRole("group", { name: "Status" });
+  const all = status.getByRole("button", { name: "All 1" });
+  const logged = status.getByRole("button", { name: "Logged 0" });
+  const breaking = status.getByRole("button", { name: "Breaking down 0" });
+  const fixed = status.getByRole("button", { name: "Fixed 1" });
 
   await expect(all).toHaveAttribute("aria-pressed", "true");
   await expect(logged).toHaveAttribute("aria-pressed", "false");
@@ -175,6 +220,8 @@ test("the log filters by status from the keyboard", async ({ page }) => {
   await expect(logged).toHaveAttribute("aria-pressed", "true");
   await expect(all).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".log-empty")).toHaveText("Nothing in this status.");
+  await expect(page.getByRole("group", { name: "Suggested filters" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fixed 1" }).nth(1)).toBeVisible();
   await expect(link).toHaveCount(0);
 
   await breaking.focus();
@@ -188,6 +235,22 @@ test("the log filters by status from the keyboard", async ({ page }) => {
   await expect(page).toHaveURL(/status=fixed/);
   await expect(fixed).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("link", { name: "See the fix" })).toHaveAttribute("href", "/granola-import");
+  await page.locator(".reset-filters").click();
+  await expect(page).toHaveURL(/\/log$/);
+  const search = page.getByRole("searchbox", { name: "Search" });
+  await expect(search).toBeVisible();
+  await page.locator("h1").click();
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await search.fill("granola");
+  await expect(page).toHaveURL(/q=granola/);
+  await expect(page.getByRole("button", { name: "All 1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "See the fix" })).toBeVisible();
+  await search.fill("missing");
+  await expect(page.locator(".log-empty")).toHaveText("Nothing matches this search.");
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(page).toHaveURL(/\/log$/);
   await page.getByRole("link", { name: "See the fix" }).click();
   await expect(page).toHaveURL(/\/granola-import$/);
 });
