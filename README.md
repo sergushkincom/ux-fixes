@@ -41,6 +41,8 @@ One file, plus images.
 
 The home list, the page, previous and next, the sitemap, and the link image all come from that file.
 
+While there are fewer than five fixes, home shows each one with a large before and after and no filters. Search and filters appear from five. The number is `FILTERS_FROM` in `lib/filters.ts`.
+
 ### A recording
 
 `media` is optional, on a problem or on the fix. Leave it out and nothing is shown.

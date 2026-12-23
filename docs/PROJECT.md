@@ -13,7 +13,8 @@ People who read Denys Sergushkin’s posts, and anyone he sends a link. The writ
 - A thin sticky header: the ux-fixes mark, Annoyance log, and a link to the GitHub repo
 - Annoyance log at `/log`, seeded with the Granola line once it became a case
 - Each log line has a three-step track: logged, breaking down, fixed. Chips filter by status and show a live count. Search finds a product or a line. Reset clears the filters. An empty result suggests a status that still has a line. A fixed line strikes the complaint, and links to the case when that page exists
-- Home, with product-type and problem-type filters in the URL, live counts on the chips, search, keyboard access, a count, reset, and an empty state that suggests a tag that still matches
+- Home shows each fix with a large before and after while there are fewer than five (`FILTERS_FROM` in `lib/filters.ts`). Search, filters, and the count come back by themselves from five. A link that already carries a filter or a search still opens the filtered list
+- From five fixes: home, with product-type and problem-type filters in the URL, live counts on the chips, search, keyboard access, a count, reset, and an empty state that suggests a tag that still matches
 - Granola, Import transcripts (`/granola-import`): comparison slider, pins linked to the problem list, the write-up, the principles, a link to the product, and a clickable sketch of the after screen that keeps its size when you use it
 - The import sketches say You, with a neutral avatar, instead of a personal name
 - Draft wording stays in source comments. The home page, the log, and a fix page do not show it.

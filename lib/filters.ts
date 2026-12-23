@@ -29,6 +29,13 @@ export type FilterSuggestion = {
   count: number;
 };
 
+/** The home page shows search and filters from this many fixes. Below it, each fix gets a large before and after. */
+export const FILTERS_FROM = 5;
+
+export function hasEnoughToFilter(count: number): boolean {
+  return count >= FILTERS_FROM;
+}
+
 export const emptyFilters: Filters = { products: [], problems: [] };
 
 const productIds = PRODUCT_TYPES.map((item) => item.id);

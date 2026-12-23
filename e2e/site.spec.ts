@@ -4,6 +4,59 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
+// With few fixes the home page shows large pairs and no controls. A link with a filter opens the
+// filtered list, and the controls stay after a reset.
+async function openList(page: Page) {
+  await page.goto("/?product=ai-tools");
+  await expect(page.getByRole("button", { name: "AI tools 1" })).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".reset-filters").press("Enter");
+  await expect(page).toHaveURL("/");
+  await expect(page.locator(".reset-filters")).toHaveCount(0);
+}
+
+for (const width of [1440, 390]) {
+  test(`the home page shows a large before and after without filters at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const pair = page.getByTestId("card-pair");
+    await expect(pair).toBeVisible();
+    await expect(pair).toContainText("Before");
+    await expect(pair).toContainText("After");
+    await expect(page.getByRole("searchbox")).toHaveCount(0);
+    await expect(page.locator(".chip")).toHaveCount(0);
+    await expect(page.locator(".count")).toHaveCount(0);
+
+    const [before, after] = await Promise.all([
+      pair.locator("img").nth(0).boundingBox(),
+      pair.locator("img").nth(1).boundingBox(),
+    ]);
+    if (!before || !after) throw new Error("the pair has no box");
+    expect(before.width).toBeGreaterThan(340);
+    expect(after.width).toBeGreaterThan(340);
+    if (width > 640) expect(after.x).toBeGreaterThan(before.x + before.width);
+    else expect(after.y).toBeGreaterThan(before.y + before.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    const link = page.getByRole("link", { name: /Import transcripts/ });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/granola-import$/);
+  });
+}
+
+test("a filter link still opens the filtered list", async ({ page }) => {
+  await page.goto("/?product=saas");
+  await expect(page.getByRole("button", { name: "SaaS 0" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Nothing matches these filters.")).toBeVisible();
+  await page.locator(".reset-filters").click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("link", { name: /Import transcripts/ })).toBeVisible();
+
+  await page.goto("/?product=nope");
+  await expect(page.getByTestId("card-pair")).toBeVisible();
+  await expect(page.locator(".chip")).toHaveCount(0);
+});
+
 test("filter the list, open the fix, move the slider, and pin a problem", async ({
   page,
 }) => {
@@ -43,6 +96,7 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /Import transcripts/ })).toBeVisible();
 
+  await openList(page);
   await expect(page.getByRole("button", { name: "SaaS 0" })).toBeVisible();
   await expect(page.getByRole("button", { name: "AI tools 1" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Integrations 1" })).toBeVisible();
@@ -147,7 +201,7 @@ test("the import sketch enables copy after connect", async ({ page }) => {
 });
 
 test("quick search, slash, escape, and reset on the home list", async ({ page }) => {
-  await page.goto("/");
+  await openList(page);
   const search = page.getByRole("searchbox", { name: "Search" });
   await expect(search).toBeVisible();
   await expect(page.getByRole("button", { name: "SaaS 0" })).toBeEnabled();
@@ -394,7 +448,7 @@ test("the home card rests on before and wipes to after", async ({ page }) => {
   page.on("request", (request) => {
     if (request.resourceType() === "image") images.push(new URL(request.url()).pathname);
   });
-  await page.goto("/");
+  await openList(page);
 
   const link = page.getByRole("link", { name: /Import transcripts/ });
   await expect(link).not.toHaveAccessibleName(/Before|After/);
@@ -434,7 +488,7 @@ test("the home card rests on before and wipes to after", async ({ page }) => {
 
 test("reduced motion swaps the home card without a wipe", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openList(page);
   const duration = await page
     .locator(".thumb-wipe")
     .evaluate((element) => getComputedStyle(element).transitionDuration);
@@ -450,7 +504,7 @@ test.describe("a touch on the home card", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
   test("a tap on the thumbnail toggles and the title still opens the fix", async ({ page }) => {
-    await page.goto("/");
+    await openList(page);
     expect(
       await page.evaluate(() => window.matchMedia("(hover: none), (pointer: coarse)").matches),
     ).toBe(true);

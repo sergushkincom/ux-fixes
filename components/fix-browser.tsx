@@ -14,6 +14,7 @@ import {
   filtersAreActive,
   filtersFromSuggestion,
   fixCountLabel,
+  hasEnoughToFilter,
   isProblemId,
   isProductId,
   parseFilterQuery,
@@ -131,6 +132,20 @@ function coarsePointer() {
   return window.matchMedia("(hover: none), (pointer: coarse)").matches;
 }
 
+function CardText({ fix }: { fix: Fix }) {
+  return (
+    <div>
+      <h2 className="card-title">{fix.title}</h2>
+      <p className="problem">{fix.annoyance}</p>
+      <ul className="tags">
+        {tagLabels(fix).map((label) => (
+          <li key={label}>{label}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
   const [showAfter, setShowAfter] = useState(false);
   const [touch, setTouch] = useState(false);
@@ -186,15 +201,7 @@ function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
         }}
         onClick={onClick}
       >
-        <div>
-          <h2 className="card-title">{fix.title}</h2>
-          <p className="problem">{fix.annoyance}</p>
-          <ul className="tags">
-            {tagLabels(fix).map((label) => (
-              <li key={label}>{label}</li>
-            ))}
-          </ul>
-        </div>
+        <CardText fix={fix} />
         <div
           className={showAfter ? "thumb is-after" : "thumb"}
           data-testid="card-thumb"
@@ -208,6 +215,28 @@ function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
           </div>
           <span className="thumb-label thumb-label-before">Before</span>
           <span className="thumb-label thumb-label-after">After</span>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+// While there are few fixes, each one shows both screens at a readable size.
+function LargeFixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
+  return (
+    <li className="card card-large">
+      <ProductName fix={fix} />
+      <Link href={`/${fix.slug}`} className="card-link">
+        <CardText fix={fix} />
+        <div className="pair" data-testid="card-pair" aria-hidden="true">
+          <div>
+            <span className="compare-label">Before</span>
+            <Still image={fix.before} priority={priority ? "high" : "low"} />
+          </div>
+          <div>
+            <span className="compare-label">After</span>
+            <Still image={fix.after} priority={priority ? "auto" : "low"} />
+          </div>
         </div>
       </Link>
     </li>
@@ -320,7 +349,18 @@ function HomeTools({
   );
 }
 
+function FixShowcase() {
+  return (
+    <ul className="cards cards-large">
+      {fixes.map((fix, index) => (
+        <LargeFixCard key={fix.slug} fix={fix} priority={index === 0} />
+      ))}
+    </ul>
+  );
+}
+
 export function UnfilteredHome() {
+  if (!hasEnoughToFilter(fixes.length)) return <FixShowcase />;
   return (
     <>
       <HomeTools
@@ -352,6 +392,10 @@ export function FixBrowser() {
     setSeenUrlQuery(urlQuery);
     if (!typing) setQuery(urlQuery);
   }
+  // A link with filters or a search still opens the filtered list, whatever the number of fixes.
+  // The controls then stay for the visit, so clearing them does not pull the field from under the cursor.
+  const [browsing, setBrowsing] = useState(false);
+  if (!browsing && filtersAreActive(filters, urlQuery)) setBrowsing(true);
   const shown = filterFixes(fixes, filters, query);
   const searchHits = filterFixes(fixes, emptyFilters, query);
   const searchMiss = query.trim().length > 0 && searchHits.length === 0;
@@ -386,6 +430,8 @@ export function FixBrowser() {
     setTyping(false);
     write(emptyFilters, "");
   }
+
+  if (!browsing && !hasEnoughToFilter(fixes.length)) return <FixShowcase />;
 
   return (
     <>
