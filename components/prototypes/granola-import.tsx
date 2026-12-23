@@ -20,7 +20,6 @@ import {
   Hexagon,
   LayoutGrid,
   Leaf,
-  Lock,
   type LucideIcon,
   Mic,
   MousePointer2,
@@ -42,14 +41,14 @@ import {
 // [DENYS: replace the wording in importPrompt if you want your own]
 
 const SOURCES = [
-  { id: "zoom", name: "Zoom", hint: "Agent · File", icon: Video },
-  { id: "meet", name: "Google Meet", hint: "Agent · File", icon: Video },
-  { id: "notion", name: "Notion", hint: "Agent · File", icon: FileText },
-  { id: "gong", name: "Gong", hint: "Agent · File", icon: AudioLines },
-  { id: "otter", name: "Otter", hint: "File", icon: AudioWaveform },
-  { id: "fathom", name: "Fathom", hint: "File", icon: File },
-  { id: "wispr", name: "Wispr Flow", hint: "File", icon: AudioWaveform },
-  { id: "other", name: "Other", hint: "File · Paste", icon: Ellipsis },
+  { id: "zoom", name: "Zoom", hint: "Agent or file", agent: true, icon: Video },
+  { id: "meet", name: "Google Meet", hint: "Agent or file", agent: true, icon: Video },
+  { id: "notion", name: "Notion", hint: "Agent or file", agent: true, icon: FileText },
+  { id: "gong", name: "Gong", hint: "Agent or file", agent: true, icon: AudioLines },
+  { id: "otter", name: "Otter", hint: "File or paste", agent: false, icon: AudioWaveform },
+  { id: "fathom", name: "Fathom", hint: "File or paste", agent: false, icon: File },
+  { id: "wispr", name: "Wispr Flow", hint: "File or paste", agent: false, icon: AudioWaveform },
+  { id: "other", name: "Other", hint: "File or paste", agent: false, icon: Ellipsis },
 ] as const;
 
 const AGENTS = [
@@ -91,13 +90,7 @@ type SourceId = (typeof SOURCES)[number]["id"];
 type AgentName = (typeof AGENTS)[number]["name"];
 type MethodId = (typeof METHODS)[number]["id"];
 
-function importPrompt(source: string, agent: string, method: MethodId) {
-  if (method === "upload") {
-    return `The export from ${source} is attached. Add it to Granola as a private note. Keep the speakers, the words, and the order.`;
-  }
-  if (method === "paste") {
-    return `The transcript from ${source} is pasted below. Add it to Granola as a private note. Keep the speakers, the words, and the order.`;
-  }
+function importPrompt(source: string, agent: string) {
   return `Import the transcript from ${source} with ${agent}, into Granola, as a private note. Keep the speakers, the words, and the order. Do not add a summary.`;
 }
 
@@ -119,10 +112,12 @@ export function GranolaImportPrototype() {
   const [sourceLink, setSourceLink] = useState<Record<string, boolean>>({});
   const [fileReady, setFileReady] = useState(false);
   const [paste, setPaste] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [done, setDone] = useState(false);
 
-  const sourceName = SOURCES.find((item) => item.id === source)?.name ?? "Zoom";
-  const sourceIcon = SOURCES.find((item) => item.id === source)?.icon ?? Video;
+  const sourceItem = SOURCES.find((item) => item.id === source) ?? SOURCES[0];
+  const sourceName = sourceItem.name;
+  const sourceIcon = sourceItem.icon;
+  const agentAllowed = sourceItem.agent;
   const agentIcon = AGENTS.find((item) => item.name === agent)?.icon ?? Asterisk;
   const agentOn = Boolean(agentLink[agent]);
   const pairKey = `${agent}::${source}`;
@@ -133,8 +128,25 @@ export function GranolaImportPrototype() {
   else if (method === "upload") left = fileReady ? 0 : 1;
   else left = paste.trim() ? 0 : 1;
   const ready = left === 0;
-  const sourceHopOn = method === "agent" ? sourceOn : ready;
+  const sourceHopOn = method === "agent" ? sourceOn : true;
   const granolaHopOn = method === "agent" ? agentOn : ready;
+  const hopIdle =
+    method === "upload" ? "Not added" : method === "paste" ? "Not pasted" : "Not connected";
+  const hopDone = method === "upload" ? "Added" : method === "paste" ? "Pasted" : "Connected";
+  const sourceHopLabel = method === "agent" ? (sourceHopOn ? hopDone : hopIdle) : "";
+  const midLabel = method === "agent" ? agent : method === "upload" ? "Export" : "Paste";
+  const stepLabel =
+    method === "agent" ? "Connect" : method === "upload" ? "Add the export" : "Paste the transcript";
+  const pathStatus = ready
+    ? "Ready"
+    : method === "upload"
+      ? "Export needed"
+      : method === "paste"
+        ? "Transcript needed"
+        : `${left} connection${left === 1 ? "" : "s"} left`;
+  const actionLabel =
+    method === "upload" ? "Import export" : method === "paste" ? "Import transcript" : "Copy import prompt";
+  const doneLabel = method === "agent" ? "Copied" : "Imported";
 
   const hint = !ready
     ? method === "upload"
@@ -144,19 +156,31 @@ export function GranolaImportPrototype() {
         : !agentOn
           ? `Available after ${agent} is connected to Granola.`
           : `Available after ${sourceName} is connected.`
-    : "Available after Zoom is connected.";
+    : "";
 
   function touch(change: () => void) {
     change();
-    setCopied(false);
+    setDone(false);
   }
 
-  async function copyPrompt() {
+  function chooseSource(next: SourceId) {
+    const item = SOURCES.find((entry) => entry.id === next) ?? SOURCES[0];
+    touch(() => {
+      setSource(next);
+      if (!item.agent && method === "agent") setMethod("upload");
+    });
+  }
+
+  async function runAction() {
     if (!ready) return;
-    const text = importPrompt(sourceName, agent, method);
+    if (method !== "agent") {
+      setDone(true);
+      return;
+    }
+    const text = importPrompt(sourceName, agent);
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
+      setDone(true);
     } catch {
       const area = document.createElement("textarea");
       area.value = text;
@@ -167,7 +191,7 @@ export function GranolaImportPrototype() {
       area.select();
       const ok = document.execCommand("copy");
       area.remove();
-      if (ok) setCopied(true);
+      if (ok) setDone(true);
     }
   }
 
@@ -220,9 +244,7 @@ export function GranolaImportPrototype() {
             </p>
             <div className="proto-path" data-testid="import-path">
               <p className="proto-path-label">Your import path</p>
-              <p className={left > 0 ? "proto-left" : "proto-left is-ready"}>
-                {left > 0 ? `${left} connection${left === 1 ? "" : "s"} left` : "Ready"}
-              </p>
+              <p className={left > 0 ? "proto-left" : "proto-left is-ready"}>{pathStatus}</p>
               <div className="proto-path-row">
                 <span className="proto-node">
                   <Glyph id={source} icon={sourceIcon} />
@@ -230,7 +252,7 @@ export function GranolaImportPrototype() {
                   <i className={sourceHopOn ? "dot on" : "dot"} aria-hidden="true" />
                 </span>
                 <span className={sourceHopOn ? "proto-hop is-on" : "proto-hop"}>
-                  <span>{sourceHopOn ? "Connected" : "Not connected"}</span>
+                  <span>{sourceHopLabel}</span>
                   <span className="proto-hop-line" aria-hidden="true" />
                 </span>
                 <span className="proto-node">
@@ -239,11 +261,11 @@ export function GranolaImportPrototype() {
                   ) : (
                     <Glyph id="file" icon={File} />
                   )}
-                  <span className="proto-node-label">{method === "agent" ? agent : "File"}</span>
+                  <span className="proto-node-label">{midLabel}</span>
                   <i className={granolaHopOn ? "dot on" : "dot"} aria-hidden="true" />
                 </span>
                 <span className={granolaHopOn ? "proto-hop is-on" : "proto-hop"}>
-                  <span>{granolaHopOn ? "Connected" : "Not connected"}</span>
+                  <span>{granolaHopOn ? hopDone : hopIdle}</span>
                   <span className="proto-hop-line" aria-hidden="true" />
                 </span>
                 <span className="proto-node">
@@ -267,7 +289,7 @@ export function GranolaImportPrototype() {
                       name="import-source"
                       value={item.id}
                       checked={source === item.id}
-                      onChange={() => touch(() => setSource(item.id))}
+                      onChange={() => chooseSource(item.id)}
                     />
                     <span className="proto-choice-name">
                       <Glyph id={item.id} icon={item.icon} />
@@ -286,27 +308,38 @@ export function GranolaImportPrototype() {
                 How do you want to import?
               </legend>
               <div className="proto-segment" role="presentation">
-                {METHODS.map((item) => (
-                  <label key={item.id}>
-                    <input
-                      type="radio"
-                      name="import-method"
-                      value={item.id}
-                      checked={method === item.id}
-                      onChange={() => touch(() => setMethod(item.id))}
-                    />
-                    <item.icon size={14} strokeWidth={1.75} aria-hidden="true" />
-                    <span>{item.name}</span>
-                    {item.recommended ? <span className="proto-rec">Recommended</span> : null}
-                  </label>
-                ))}
+                {METHODS.map((item) => {
+                  const blocked = item.id === "agent" && !agentAllowed;
+                  return (
+                    <label key={item.id} className={blocked ? "is-off" : undefined}>
+                      <input
+                        type="radio"
+                        name="import-method"
+                        value={item.id}
+                        checked={method === item.id}
+                        disabled={blocked}
+                        onChange={() => touch(() => setMethod(item.id))}
+                      />
+                      <item.icon size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{item.name}</span>
+                      {item.recommended && agentAllowed ? (
+                        <span className="proto-rec">Recommended</span>
+                      ) : null}
+                    </label>
+                  );
+                })}
               </div>
+              <p className="proto-method-note">
+                {agentAllowed
+                  ? "This source can come through an agent or a file."
+                  : `${sourceName} imports from a file or pasted text.`}
+              </p>
             </fieldset>
 
             <fieldset className="proto-step">
               <legend>
                 <span className="proto-step-num">3</span>
-                Connect
+                {stepLabel}
               </legend>
               <div className="proto-stage" data-testid="proto-stage">
                 {method === "agent" ? (
@@ -376,13 +409,6 @@ export function GranolaImportPrototype() {
                           )}
                         </span>
                       </li>
-                      <li data-testid="lock-row">
-                        <Lock size={14} strokeWidth={1.75} aria-hidden="true" />
-                        <span className="proto-check-label">Copy import prompt</span>
-                        <span className="proto-check-action">
-                          <span className="proto-locked">{ready ? "Ready" : "Locked"}</span>
-                        </span>
-                      </li>
                     </ul>
                   </>
                 ) : null}
@@ -419,9 +445,9 @@ export function GranolaImportPrototype() {
                   data-testid="copy-prompt"
                   disabled={!ready}
                   aria-describedby="copy-hint"
-                  onClick={copyPrompt}
+                  onClick={runAction}
                 >
-                  {copied && ready ? "Copied" : "Copy import prompt"}
+                  {done && ready ? doneLabel : actionLabel}
                 </button>
                 <p id="copy-hint" className={ready ? "proto-hint is-idle" : "proto-hint"}>
                   {hint}
