@@ -225,10 +225,39 @@ img {
   color: var(--muted);
 }
 
+.quick-search {
+  margin-top: 2.75rem;
+}
+
+.quick-search label {
+  display: block;
+  margin-bottom: 0.55rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.quick-search input {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--bg);
+}
+
+.search-hint {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+
 .filters {
   display: grid;
   gap: 1.35rem;
-  margin-top: 2.75rem;
+  margin-top: 1.35rem;
 }
 
 fieldset {
@@ -268,6 +297,18 @@ legend {
   background: var(--fg);
   color: var(--bg);
   border-color: var(--fg);
+}
+
+.chip.is-zero {
+  color: var(--faint);
+}
+
+.chip.is-zero[aria-pressed="true"] {
+  color: var(--bg);
+}
+
+.reset-filters {
+  margin-top: 1.15rem;
 }
 
 .count {
@@ -464,6 +505,17 @@ legend {
   margin: 0;
 }
 
+.empty-lead {
+  margin: 1rem 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.empty .chips {
+  margin-top: 0.55rem;
+}
+
 .text-button {
   margin-top: 0.75rem;
   min-height: 2.75rem;
@@ -534,7 +586,7 @@ legend {
 }
 
 .log-filters {
-  margin-top: 1.75rem;
+  margin-top: 1.35rem;
 }
 
 .chip-count {
@@ -607,10 +659,12 @@ legend {
 }
 
 .log-empty {
-  margin: 0.75rem 0 0;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--rule);
+  margin: 0;
   color: var(--muted);
+}
+
+.log-intro + .quick-search {
+  margin-top: 1.75rem;
 }
 
 .status-track {

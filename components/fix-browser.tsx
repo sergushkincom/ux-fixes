@@ -3,25 +3,39 @@
 import Link from "next/link";
 import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { QuickSearch } from "@/components/quick-search";
 import { fixes, tagLabels } from "@/content/fixes";
-import type { Fix, FixImage } from "@/content/types";
+import type { Fix, FixImage, ProblemId, ProductId } from "@/content/types";
 import { PROBLEM_TYPES, PRODUCT_TYPES } from "@/content/types";
 import {
-  buildFilterQuery,
   emptyFilters,
   filterFixes,
+  filterPath,
+  filtersAreActive,
+  filtersFromSuggestion,
   fixCountLabel,
+  isProblemId,
+  isProductId,
   parseFilterQuery,
+  problemFilterCounts,
+  productFilterCounts,
+  suggestedFixFilters,
   toggleFilter,
   type FilterGroup,
+  type FilterSuggestion,
   type Filters,
 } from "@/lib/filters";
+import { parseSearchQuery } from "@/lib/search";
 
 function FilterBar({
   filters,
+  productCounts,
+  problemCounts,
   onToggle,
 }: {
   filters: Filters;
+  productCounts: Record<ProductId, number>;
+  problemCounts: Record<ProblemId, number>;
   onToggle: (group: FilterGroup, id: string) => void;
 }) {
   return (
@@ -33,11 +47,13 @@ function FilterBar({
             <button
               key={item.id}
               type="button"
-              className="chip"
+              className={productCounts[item.id] === 0 ? "chip is-zero" : "chip"}
               aria-pressed={filters.products.includes(item.id)}
+              aria-label={`${item.label} ${productCounts[item.id]}`}
               onClick={() => onToggle("product", item.id)}
             >
               {item.label}
+              <span className="chip-count">{productCounts[item.id]}</span>
             </button>
           ))}
         </div>
@@ -49,11 +65,13 @@ function FilterBar({
             <button
               key={item.id}
               type="button"
-              className="chip"
+              className={problemCounts[item.id] === 0 ? "chip is-zero" : "chip"}
               aria-pressed={filters.problems.includes(item.id)}
+              aria-label={`${item.label} ${problemCounts[item.id]}`}
               onClick={() => onToggle("problem", item.id)}
             >
               {item.label}
+              <span className="chip-count">{problemCounts[item.id]}</span>
             </button>
           ))}
         </div>
@@ -196,14 +214,57 @@ function FixCard({ fix, priority }: { fix: Fix; priority?: boolean }) {
   );
 }
 
-function Results({ items }: { items: readonly Fix[] }) {
+function EmptyFixes({
+  searchMiss,
+  suggestions,
+  onSuggest,
+}: {
+  searchMiss: boolean;
+  suggestions: readonly FilterSuggestion[];
+  onSuggest: (suggestion: FilterSuggestion) => void;
+}) {
+  return (
+    <div className="empty">
+      <p>{searchMiss ? "Nothing matches this search." : "Nothing matches these filters."}</p>
+      {suggestions.length > 0 ? (
+        <>
+          <p className="empty-lead">Try one of these instead</p>
+          <div className="chips" role="group" aria-label="Suggested filters">
+            {suggestions.map((item) => (
+              <button
+                key={`${item.group}-${item.id}`}
+                type="button"
+                className="chip"
+                aria-label={`${item.label} ${item.count}`}
+                onClick={() => onSuggest(item)}
+              >
+                {item.label}
+                <span className="chip-count">{item.count}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function Results({
+  items,
+  searchMiss,
+  suggestions,
+  onSuggest,
+}: {
+  items: readonly Fix[];
+  searchMiss: boolean;
+  suggestions: readonly FilterSuggestion[];
+  onSuggest: (suggestion: FilterSuggestion) => void;
+}) {
   return (
     <div aria-live="polite">
       <p className="count">{fixCountLabel(items.length)}</p>
       {items.length === 0 ? (
-        <div className="empty">
-          <p>Nothing matches these filters.</p>
-        </div>
+        <EmptyFixes searchMiss={searchMiss} suggestions={suggestions} onSuggest={onSuggest} />
       ) : (
         <ul className="cards">
           {items.map((fix, index) => (
@@ -215,11 +276,66 @@ function Results({ items }: { items: readonly Fix[] }) {
   );
 }
 
+function HomeTools({
+  query,
+  filters,
+  onQuery,
+  onSearchFocus,
+  onSearchBlur,
+  onToggle,
+  onReset,
+}: {
+  query: string;
+  filters: Filters;
+  onQuery: (value: string) => void;
+  onSearchFocus?: () => void;
+  onSearchBlur?: () => void;
+  onToggle: (group: FilterGroup, id: string) => void;
+  onReset: () => void;
+}) {
+  const productCounts = productFilterCounts(fixes, filters, query);
+  const problemCounts = problemFilterCounts(fixes, filters, query);
+  return (
+    <>
+      <QuickSearch
+        id="fix-search"
+        value={query}
+        onChange={onQuery}
+        onFocus={onSearchFocus}
+        onBlur={onSearchBlur}
+        placeholder="Product or problem"
+      />
+      <FilterBar
+        filters={filters}
+        productCounts={productCounts}
+        problemCounts={problemCounts}
+        onToggle={onToggle}
+      />
+      {filtersAreActive(filters, query) ? (
+        <button type="button" className="text-button reset-filters" onClick={onReset}>
+          Reset filters
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 export function UnfilteredHome() {
   return (
     <>
-      <FilterBar filters={emptyFilters} onToggle={() => {}} />
-      <Results items={fixes} />
+      <HomeTools
+        query=""
+        filters={emptyFilters}
+        onQuery={() => {}}
+        onToggle={() => {}}
+        onReset={() => {}}
+      />
+      <Results
+        items={fixes}
+        searchMiss={false}
+        suggestions={[]}
+        onSuggest={() => {}}
+      />
     </>
   );
 }
@@ -228,38 +344,66 @@ export function FixBrowser() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const filters = parseFilterQuery(searchParams);
-  const shown = filterFixes(fixes, filters);
+  const urlQuery = parseSearchQuery(searchParams);
+  const [query, setQuery] = useState(urlQuery);
+  const [typing, setTyping] = useState(false);
+  const [seenUrlQuery, setSeenUrlQuery] = useState(urlQuery);
+  if (urlQuery !== seenUrlQuery) {
+    setSeenUrlQuery(urlQuery);
+    if (!typing) setQuery(urlQuery);
+  }
+  const shown = filterFixes(fixes, filters, query);
+  const searchHits = filterFixes(fixes, emptyFilters, query);
+  const searchMiss = query.trim().length > 0 && searchHits.length === 0;
+  const suggestions =
+    shown.length === 0
+      ? suggestedFixFilters(fixes, query).filter((item) =>
+          item.group === "product"
+            ? isProductId(item.id) && !filters.products.includes(item.id)
+            : isProblemId(item.id) && !filters.problems.includes(item.id),
+        )
+      : [];
 
-  function onToggle(group: FilterGroup, id: string) {
-    const next = toggleFilter(filters, group, id);
-    const query = buildFilterQuery(next);
-    router.replace(query ? `/?${query}` : "/", { scroll: false });
+  function write(nextFilters: Filters, nextQuery: string) {
+    router.replace(filterPath(nextFilters, nextQuery), { scroll: false });
   }
 
-  function clear() {
-    router.replace("/", { scroll: false });
+  function onQuery(value: string) {
+    setQuery(value);
+    write(filters, value);
+  }
+
+  function onToggle(group: FilterGroup, id: string) {
+    write(toggleFilter(filters, group, id), query);
+  }
+
+  function onSuggest(suggestion: FilterSuggestion) {
+    write(filtersFromSuggestion(suggestion), query);
+  }
+
+  function reset() {
+    setQuery("");
+    setTyping(false);
+    write(emptyFilters, "");
   }
 
   return (
     <>
-      <FilterBar filters={filters} onToggle={onToggle} />
-      <div aria-live="polite">
-        <p className="count">{fixCountLabel(shown.length)}</p>
-        {shown.length === 0 ? (
-          <div className="empty">
-            <p>Nothing matches these filters.</p>
-            <button type="button" className="text-button" onClick={clear}>
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <ul className="cards">
-            {shown.map((fix, index) => (
-              <FixCard key={fix.slug} fix={fix} priority={index === 0} />
-            ))}
-          </ul>
-        )}
-      </div>
+      <HomeTools
+        query={query}
+        filters={filters}
+        onQuery={onQuery}
+        onSearchFocus={() => setTyping(true)}
+        onSearchBlur={() => setTyping(false)}
+        onToggle={onToggle}
+        onReset={reset}
+      />
+      <Results
+        items={shown}
+        searchMiss={searchMiss}
+        suggestions={suggestions}
+        onSuggest={onSuggest}
+      />
     </>
   );
 }
