@@ -2,9 +2,7 @@
 
 Live: [https://ux-fixes.sergushkin.dev](https://ux-fixes.sergushkin.dev)
 
-I keep a running list of everything that annoys me in products I use daily. Once a week I pick one and fix it.
-
-[DENYS: confirm the cadence]
+I keep a running list of everything that annoys me in products I use daily. From time to time I pick one and fix it.
 
 These are unofficial concepts.
 
@@ -60,8 +58,6 @@ media: {
 ```
 
 A `.gif`, or an `.mp4` or `.webm` with a poster. Put the file in `public/fixes/<slug>/`. It sits under the text and loads when the reader reaches it. It plays on a loop, with the sound off, when motion is allowed. When the reader prefers less motion, they get the poster and a play button.
-
-[DENYS: confirm the tags when you add one]
 
 ## Running it
 
