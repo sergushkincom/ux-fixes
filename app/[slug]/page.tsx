@@ -58,7 +58,7 @@ export default async function FixPage({
   const { prev, next } = neighborsOf(fixes, slug);
 
   return (
-    <Shell disclaimer={fix.disclaimer}>
+    <Shell>
       <article>
         <div className="kicker-row">
           {fix.productUrl ? (

@@ -32,11 +32,12 @@ export default function LogPage() {
   const slugs = fixes.map((fix) => fix.slug);
 
   return (
-    <Shell disclaimer={homeDisclaimer}>
+    <Shell>
       <h1 className="fix-title">Annoyance log</h1>
       <p className="log-intro">
         Things that get in the way in products I use. A fixed one links to the case.
       </p>
+      <p className="disclaimer">{homeDisclaimer}</p>
       <Suspense fallback={<LogStatic slugs={slugs} />}>
         <LogBrowser slugs={slugs} />
       </Suspense>

@@ -11,6 +11,7 @@ People who read Denys Sergushkin’s posts, and anyone he sends a link. The writ
 ## Done
 
 - A thin sticky header: the ux-fixes mark, Annoyance log, and a link to the GitHub repo
+- A thin footer, always at the bottom of the screen: MIT licensed, GitHub, README, and Built by Denys Sergushkin. On a phone the MIT line hides and the links stay. The unofficial-concepts note stays on the page.
 - Annoyance log at `/log`, seeded with the Granola line once it became a case
 - Each log line has a three-step track: logged, breaking down, fixed. Chips filter by status and show a live count. Search finds a product or a line. Reset clears the filters. An empty result suggests a status that still has a line. A fixed line strikes the complaint, and links to the case when that page exists
 - Home shows each fix with a large before and after while there are fewer than five (`FILTERS_FROM` in `lib/filters.ts`). Search, filters, and the count come back by themselves from five. A link that already carries a filter or a search still opens the filtered list
