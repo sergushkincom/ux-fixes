@@ -24,6 +24,7 @@ People who read Denys Sergushkin’s posts, and anyone he sends a link. The writ
 - A typed file per fix
 - Link images, sitemap, robots
 - CI: lint, typecheck, unit tests, build, Playwright
+- Link previews and canonical links always carry https://ux-fixes.sergushkin.dev in a production build, also when the build is uploaded to Cloudflare by hand.
 
 ## Next
 

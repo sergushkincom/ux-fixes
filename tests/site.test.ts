@@ -12,6 +12,8 @@ describe("siteUrl", () => {
       "VERCEL_ENV",
       "VERCEL_PROJECT_PRODUCTION_URL",
       "VERCEL_URL",
+      "CF_PAGES_BRANCH",
+      "NODE_ENV",
       "CF_PAGES_URL",
     ]) {
       vi.stubEnv(key, env[key] ?? "");
@@ -45,12 +47,22 @@ describe("siteUrl", () => {
     expect(siteUrl()).toBe("https://ux-fixes-abc123-team.vercel.app");
   });
 
-  it("uses the Cloudflare Pages deployment URL", () => {
-    stub({ CF_PAGES_URL: "https://abc123.ux-fixes.pages.dev" });
+  it("uses the deployment URL on a Cloudflare preview branch", () => {
+    stub({ CF_PAGES_URL: "https://abc123.ux-fixes.pages.dev", CF_PAGES_BRANCH: "some-fix" });
     expect(siteUrl()).toBe("https://abc123.ux-fixes.pages.dev");
   });
 
-  it("falls back to localhost", () => {
+  it("uses the public address for main on Cloudflare", () => {
+    stub({ NODE_ENV: "production", CF_PAGES_URL: "https://abc123.ux-fixes.pages.dev", CF_PAGES_BRANCH: "main" });
+    expect(siteUrl()).toBe("https://ux-fixes.sergushkin.dev");
+  });
+
+  it("uses the public address for a production build with no host variables", () => {
+    stub({ NODE_ENV: "production" });
+    expect(siteUrl()).toBe("https://ux-fixes.sergushkin.dev");
+  });
+
+  it("falls back to localhost in development", () => {
     stub({});
     expect(siteUrl()).toBe("http://localhost:3000");
   });
