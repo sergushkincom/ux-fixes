@@ -8,10 +8,13 @@
  *    address, which sits behind Vercel's login, so link previews and
  *    crawlers cannot load images from it.
  * 3. On a preview build, the deployment URL.
- * 4. On Cloudflare Pages, the deployment URL (CF_PAGES_URL). Set
- *    NEXT_PUBLIC_SITE_URL there for the production domain.
- * 5. Locally, localhost.
+ * 4. On a Cloudflare Pages preview branch, the deployment URL (CF_PAGES_URL).
+ * 5. Any other production build, the public address. This covers main on
+ *    Cloudflare and a build uploaded by hand, which has no host variables.
+ * 6. In development, localhost.
  */
+export const PRODUCTION_URL = "https://ux-fixes.sergushkin.dev";
+
 export function siteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL;
   if (explicit) return explicit.replace(/\/$/, "");
@@ -25,9 +28,9 @@ export function siteUrl(): string {
   if (vercel) return `https://${stripHost(vercel)}`;
 
   const pages = process.env.CF_PAGES_URL;
-  if (pages) return `https://${stripHost(pages)}`;
+  if (pages && process.env.CF_PAGES_BRANCH !== "main") return `https://${stripHost(pages)}`;
 
-  return "http://localhost:3000";
+  return process.env.NODE_ENV === "production" ? PRODUCTION_URL : "http://localhost:3000";
 }
 
 function stripHost(value: string): string {
