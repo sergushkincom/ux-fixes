@@ -1,16 +1,14 @@
 import type { ReactNode } from "react";
 import { Github } from "lucide-react";
 import Link from "next/link";
+import { SiteFooter } from "@/components/site-footer";
 import { Wordmark } from "@/components/wordmark";
-import { homeDisclaimer } from "@/content/site";
 
 export function Shell({
   home = false,
-  disclaimer,
   children,
 }: {
   home?: boolean;
-  disclaimer: string;
   children: ReactNode;
 }) {
   return (
@@ -39,25 +37,19 @@ export function Shell({
         </div>
       </header>
       <div className="page">
-      <main id="content">
-        {home ? <h1 className="home-title">UX fixes</h1> : null}
-        {children}
-      </main>
-      <footer className="footer">
-        <p>{disclaimer}</p>
-        <p className="copy">
-          © 2026{" "}
-          <a href="https://sergushkin.dev">sergushkin.dev</a>
-        </p>
-      </footer>
+        <main id="content">
+          {home ? <h1 className="home-title">UX fixes</h1> : null}
+          {children}
+        </main>
       </div>
+      <SiteFooter />
     </div>
   );
 }
 
 export function NotFoundShell() {
   return (
-    <Shell disclaimer={homeDisclaimer}>
+    <Shell>
       <h1 className="fix-title">Not found</h1>
       <p className="lede">That page isn’t here.</p>
       <p>

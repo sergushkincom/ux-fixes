@@ -5,7 +5,7 @@ import { homeDisclaimer, homeIntro } from "@/content/site";
 
 export default function HomePage() {
   return (
-    <Shell home disclaimer={homeDisclaimer}>
+    <Shell home>
       <p className="intro">{homeIntro}</p>
       <p className="disclaimer">{homeDisclaimer}</p>
       <Suspense fallback={<UnfilteredHome />}>

@@ -69,7 +69,7 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
     "content",
     "summary_large_image",
   );
-  await expect(page.getByRole("link", { name: "sergushkin.dev" })).toHaveAttribute(
+  await expect(page.locator(".footer").getByRole("link", { name: /Built by Denys Sergushkin/ })).toHaveAttribute(
     "href",
     "https://sergushkin.dev",
   );
@@ -78,7 +78,7 @@ test("filter the list, open the fix, move the slider, and pin a problem", async 
   const card = await page.request.get("/og.png");
   expect(card.ok()).toBe(true);
   expect(card.headers()["content-type"]).toContain("image/png");
-  const github = page.getByRole("link", { name: "GitHub" });
+  const github = page.locator(".topbar").getByRole("link", { name: "GitHub" });
   await expect(github).toHaveAttribute("href", "https://github.com/sergushkincom/ux-fixes");
   await expect(github).toHaveAttribute("rel", "noopener noreferrer");
   await page.getByRole("link", { name: "Annoyance log" }).click();
@@ -348,6 +348,79 @@ test("a fixed line draws the strike and slides the fix link in", async ({ page }
   expect(Number.parseFloat(background)).toBeGreaterThan(0);
 });
 
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`the atlas footer stays on the first screen at ${size.width}px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    for (const path of ["/", "/log", "/granola-import", "/missing-page"]) {
+      await page.goto(path);
+      const footer = page.locator(".footer");
+      await expect(footer).toBeVisible();
+      await expect(footer.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+        "href",
+        "https://github.com/sergushkincom/ux-fixes",
+      );
+      await expect(footer.getByRole("link", { name: "README" })).toHaveAttribute(
+        "href",
+        "https://github.com/sergushkincom/ux-fixes#readme",
+      );
+      await expect(footer.getByRole("link", { name: /Built by Denys Sergushkin/ })).toHaveAttribute(
+        "href",
+        "https://sergushkin.dev",
+      );
+      if (size.width >= 640) {
+        await expect(footer.getByText("MIT licensed · Design prototype")).toBeVisible();
+      } else {
+        await expect(footer.getByText("MIT licensed · Design prototype")).toBeHidden();
+      }
+
+      const layout = await page.evaluate(() => {
+        const footerEl = document.querySelector(".footer");
+        const pageEl = document.querySelector(".page");
+        if (!footerEl || !pageEl) return null;
+        const footerBox = footerEl.getBoundingClientRect();
+        const pageBox = pageEl.getBoundingClientRect();
+        return {
+          footerTop: footerBox.top,
+          footerBottom: footerBox.bottom,
+          pageBottom: pageBox.bottom,
+          viewport: window.innerHeight,
+          pageScroll: pageEl.scrollTop,
+        };
+      });
+      if (!layout) throw new Error("footer layout is missing");
+      expect(layout.pageScroll).toBe(0);
+      expect(layout.footerBottom).toBeGreaterThan(layout.viewport - 2);
+      expect(layout.footerTop).toBeGreaterThan(layout.viewport - 48);
+      expect(layout.pageBottom).toBeLessThanOrEqual(layout.footerTop + 1);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1);
+      await page.evaluate(() => window.scrollTo(0, 400));
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    }
+
+    await page.goto("/");
+    await page.locator(".page").evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    const afterScroll = await page.evaluate(() => {
+      const footerEl = document.querySelector(".footer");
+      const pageEl = document.querySelector(".page");
+      const main = document.querySelector("main");
+      if (!footerEl || !pageEl || !main) return null;
+      return {
+        footerTop: footerEl.getBoundingClientRect().top,
+        mainBottom: main.getBoundingClientRect().bottom,
+        pageBottom: pageEl.getBoundingClientRect().bottom,
+      };
+    });
+    if (!afterScroll) throw new Error("footer layout is missing after scroll");
+    expect(afterScroll.mainBottom).toBeLessThanOrEqual(afterScroll.footerTop + 1);
+    expect(afterScroll.pageBottom).toBeLessThanOrEqual(afterScroll.footerTop + 1);
+  });
+}
+
 test("public pages keep the written lines and hide draft notes", async ({ page }) => {
   for (const path of ["/", "/log", "/granola-import"]) {
     await page.goto(path);
@@ -556,6 +629,7 @@ test.describe("a touch on the home card", () => {
     ).toBe(true);
 
     const thumb = page.locator("[data-testid=card-thumb]");
+    await thumb.scrollIntoViewIfNeeded();
     const box = await thumb.boundingBox();
     if (!box) throw new Error("thumbnail has no box");
     const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -572,7 +646,9 @@ test.describe("a touch on the home card", () => {
     expect(await wipeClip(page)).toContain("100%");
     await expect(page.locator(".thumb-label-before")).toBeVisible();
 
-    const title = await page.getByRole("heading", { name: "Import transcripts" }).boundingBox();
+    const heading = page.getByRole("heading", { name: "Import transcripts" });
+    await heading.scrollIntoViewIfNeeded();
+    const title = await heading.boundingBox();
     if (!title) throw new Error("title has no box");
     await page.touchscreen.tap(title.x + 12, title.y + title.height / 2);
     await expect(page).toHaveURL(/\/granola-import$/);
