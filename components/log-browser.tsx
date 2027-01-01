@@ -68,10 +68,9 @@ function LogLines({
                   key={item.id}
                   type="button"
                   className="chip"
-                  aria-label={`${item.label} ${item.count}`}
                   onClick={() => onSuggest(item.id)}
                 >
-                  {item.label}
+                  {item.label}{" "}
                   <span className="chip-count">{item.count}</span>
                 </button>
               ))}
@@ -159,10 +158,9 @@ function LogView({
               type="button"
               className={counts[item.id] === 0 ? "chip is-zero" : "chip"}
               aria-pressed={filter === item.id}
-              aria-label={`${item.label} ${counts[item.id]}`}
               onClick={() => onSelect(item.id)}
             >
-              {item.label}
+              {item.label}{" "}
               <span className="chip-count">{counts[item.id]}</span>
             </button>
           ))}

@@ -50,10 +50,9 @@ function FilterBar({
               type="button"
               className={productCounts[item.id] === 0 ? "chip is-zero" : "chip"}
               aria-pressed={filters.products.includes(item.id)}
-              aria-label={`${item.label} ${productCounts[item.id]}`}
               onClick={() => onToggle("product", item.id)}
             >
-              {item.label}
+              {item.label}{" "}
               <span className="chip-count">{productCounts[item.id]}</span>
             </button>
           ))}
@@ -68,10 +67,9 @@ function FilterBar({
               type="button"
               className={problemCounts[item.id] === 0 ? "chip is-zero" : "chip"}
               aria-pressed={filters.problems.includes(item.id)}
-              aria-label={`${item.label} ${problemCounts[item.id]}`}
               onClick={() => onToggle("problem", item.id)}
             >
-              {item.label}
+              {item.label}{" "}
               <span className="chip-count">{problemCounts[item.id]}</span>
             </button>
           ))}
@@ -264,10 +262,9 @@ function EmptyFixes({
                 key={`${item.group}-${item.id}`}
                 type="button"
                 className="chip"
-                aria-label={`${item.label} ${item.count}`}
                 onClick={() => onSuggest(item)}
               >
-                {item.label}
+                {item.label}{" "}
                 <span className="chip-count">{item.count}</span>
               </button>
             ))}
